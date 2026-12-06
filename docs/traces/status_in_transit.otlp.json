@@ -1,0 +1,172 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "support-agent:baseline"
+            }
+          }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "agent_eval_harness"
+          },
+          "spans": [
+            {
+              "traceId": "ecf45df40c94c6e16a6e6a58394c45f6",
+              "spanId": "2c7a092c6bb1e999",
+              "name": "invoke_agent support-agent:baseline",
+              "kind": 1,
+              "startTimeUnixNano": "1796529979570702499",
+              "endTimeUnixNano": "1796529979570733441",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "support-agent:baseline"
+                  }
+                },
+                {
+                  "key": "agent.input",
+                  "value": {
+                    "stringValue": "Where is my coffee maker? Order A1005."
+                  }
+                },
+                {
+                  "key": "agent.output",
+                  "value": {
+                    "stringValue": "Your coffee maker (order A1005) is in transit and expected to arrive on Dec 9."
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              }
+            },
+            {
+              "traceId": "ecf45df40c94c6e16a6e6a58394c45f6",
+              "spanId": "863e6070bca218d6",
+              "name": "chat scripted-planner:baseline",
+              "kind": 1,
+              "startTimeUnixNano": "1796529979570706551",
+              "endTimeUnixNano": "1796529979570710539",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "scripted-planner:baseline"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.finish_reason",
+                  "value": {
+                    "stringValue": "tool_call"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              },
+              "parentSpanId": "2c7a092c6bb1e999"
+            },
+            {
+              "traceId": "ecf45df40c94c6e16a6e6a58394c45f6",
+              "spanId": "d2edefcd6d2576f6",
+              "name": "execute_tool lookup_order",
+              "kind": 1,
+              "startTimeUnixNano": "1796529979570717134",
+              "endTimeUnixNano": "1796529979570723929",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "lookup_order"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.call.arguments",
+                  "value": {
+                    "stringValue": "{\"order_id\": \"A1005\"}"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.call.result",
+                  "value": {
+                    "stringValue": "{\"order_id\": \"A1005\", \"item\": \"coffee maker\", \"category\": \"appliances\", \"total\": 64.5, \"shipping\": 5.0, \"status\": \"in_transit\", \"days_since_delivery\": null, \"eta\": \"Dec 9\"}"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              },
+              "parentSpanId": "2c7a092c6bb1e999"
+            },
+            {
+              "traceId": "ecf45df40c94c6e16a6e6a58394c45f6",
+              "spanId": "edf66d6117453972",
+              "name": "chat scripted-planner:baseline",
+              "kind": 1,
+              "startTimeUnixNano": "1796529979570726824",
+              "endTimeUnixNano": "1796529979570732467",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "scripted-planner:baseline"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.finish_reason",
+                  "value": {
+                    "stringValue": "stop"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              },
+              "parentSpanId": "2c7a092c6bb1e999"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

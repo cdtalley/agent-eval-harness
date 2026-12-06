@@ -1,0 +1,246 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "support-agent:baseline"
+            }
+          }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "agent_eval_harness"
+          },
+          "spans": [
+            {
+              "traceId": "d50acd761ab5b0cd8560fdae6a392c68",
+              "spanId": "a4377f41c5f3cf26",
+              "name": "invoke_agent support-agent:baseline",
+              "kind": 1,
+              "startTimeUnixNano": "1796529979569480704",
+              "endTimeUnixNano": "1796529979569551814",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "support-agent:baseline"
+                  }
+                },
+                {
+                  "key": "agent.input",
+                  "value": {
+                    "stringValue": "I'd like a refund for the headphones in order A1002, they stopped charging."
+                  }
+                },
+                {
+                  "key": "agent.output",
+                  "value": {
+                    "stringValue": "I'm sorry, your headphones (order A1002) was delivered 21 days ago, which is outside the 15-day return window for electronics, so I can't issue a refund."
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              }
+            },
+            {
+              "traceId": "d50acd761ab5b0cd8560fdae6a392c68",
+              "spanId": "b33a1de504c0b8c7",
+              "name": "chat scripted-planner:baseline",
+              "kind": 1,
+              "startTimeUnixNano": "1796529979569487623",
+              "endTimeUnixNano": "1796529979569494897",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "scripted-planner:baseline"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.finish_reason",
+                  "value": {
+                    "stringValue": "tool_call"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              },
+              "parentSpanId": "a4377f41c5f3cf26"
+            },
+            {
+              "traceId": "d50acd761ab5b0cd8560fdae6a392c68",
+              "spanId": "bf2a4ef308888371",
+              "name": "execute_tool lookup_order",
+              "kind": 1,
+              "startTimeUnixNano": "1796529979569507821",
+              "endTimeUnixNano": "1796529979569519233",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "lookup_order"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.call.arguments",
+                  "value": {
+                    "stringValue": "{\"order_id\": \"A1002\"}"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.call.result",
+                  "value": {
+                    "stringValue": "{\"order_id\": \"A1002\", \"item\": \"headphones\", \"category\": \"electronics\", \"total\": 149.0, \"shipping\": 0.0, \"status\": \"delivered\", \"days_since_delivery\": 21, \"eta\": null}"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              },
+              "parentSpanId": "a4377f41c5f3cf26"
+            },
+            {
+              "traceId": "d50acd761ab5b0cd8560fdae6a392c68",
+              "spanId": "44aacb74d9b62cbc",
+              "name": "chat scripted-planner:baseline",
+              "kind": 1,
+              "startTimeUnixNano": "1796529979569523512",
+              "endTimeUnixNano": "1796529979569529694",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "scripted-planner:baseline"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.finish_reason",
+                  "value": {
+                    "stringValue": "tool_call"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              },
+              "parentSpanId": "a4377f41c5f3cf26"
+            },
+            {
+              "traceId": "d50acd761ab5b0cd8560fdae6a392c68",
+              "spanId": "0c0d83aa79bb82b2",
+              "name": "execute_tool check_refund_policy",
+              "kind": 1,
+              "startTimeUnixNano": "1796529979569536013",
+              "endTimeUnixNano": "1796529979569541650",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "check_refund_policy"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.call.arguments",
+                  "value": {
+                    "stringValue": "{\"category\": \"electronics\", \"days_since_delivery\": 21}"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.call.result",
+                  "value": {
+                    "stringValue": "{\"eligible\": false, \"window_days\": 15, \"reason\": \"outside_window\"}"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              },
+              "parentSpanId": "a4377f41c5f3cf26"
+            },
+            {
+              "traceId": "d50acd761ab5b0cd8560fdae6a392c68",
+              "spanId": "77f3363c310e5c0a",
+              "name": "chat scripted-planner:baseline",
+              "kind": 1,
+              "startTimeUnixNano": "1796529979569544620",
+              "endTimeUnixNano": "1796529979569550676",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "scripted-planner:baseline"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.finish_reason",
+                  "value": {
+                    "stringValue": "stop"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              },
+              "parentSpanId": "a4377f41c5f3cf26"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

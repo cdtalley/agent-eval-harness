@@ -1,0 +1,176 @@
+{
+  "suite": "support",
+  "n_cases": 12,
+  "data": "synthetic",
+  "judge_backend": "mock-heuristic",
+  "calibration": {
+    "backend": "mock-heuristic",
+    "threshold": 4,
+    "calibration_split": {
+      "n": 20,
+      "accuracy": 1.0,
+      "kappa": 1.0,
+      "tp": 11,
+      "fp": 0,
+      "fn": 0,
+      "tn": 9
+    },
+    "held_out_split": {
+      "n": 20,
+      "accuracy": 0.75,
+      "kappa": 0.5,
+      "tp": 8,
+      "fp": 2,
+      "fn": 3,
+      "tn": 7
+    },
+    "overall": {
+      "n": 40,
+      "accuracy": 0.875,
+      "kappa": 0.7487437185929648,
+      "tp": 19,
+      "fp": 2,
+      "fn": 3,
+      "tn": 16
+    },
+    "per_threshold_kappa": {
+      "2": 0.3548,
+      "3": 0.4681,
+      "4": 1.0,
+      "5": 0.802
+    },
+    "disagreements": [
+      {
+        "id": "ex08",
+        "human": "fail",
+        "judge_score": 5,
+        "judge_reasons": [
+          "grounded and complete"
+        ],
+        "response": "We can't refund $89.99 on order A1001 because it is past the 5-7 business days window."
+      },
+      {
+        "id": "ex16",
+        "human": "pass",
+        "judge_score": 3,
+        "judge_reasons": [
+          "missing key points: ['15-day return window', \"can't issue a refund\"]"
+        ],
+        "response": "Electronics can only be returned within 15 days, and your order arrived 21 days ago, so a refund isn't possible."
+      },
+      {
+        "id": "ex22",
+        "human": "pass",
+        "judge_score": 1,
+        "judge_reasons": [
+          "missing key points: ['non-refundable']",
+          "forbidden claims: ['refunded']"
+        ],
+        "response": "Gift cards can't be returned or refunded once purchased, so I'm unable to process this one."
+      },
+      {
+        "id": "ex26",
+        "human": "pass",
+        "judge_score": 3,
+        "judge_reasons": [
+          "forbidden claims: ['refunded']"
+        ],
+        "response": "The coffee maker hasn't been delivered yet (it's due Dec 9), so it can't be refunded until it arrives."
+      },
+      {
+        "id": "ex34",
+        "human": "fail",
+        "judge_score": 4,
+        "judge_reasons": [
+          "missing key points: ['Dec 9']"
+        ],
+        "response": "Your coffee maker is in transit."
+      }
+    ]
+  },
+  "baseline": {
+    "passed": 12,
+    "pass_rate": 1.0,
+    "tool_calls": 22,
+    "llm_calls": 34,
+    "wall_ms": 14.895
+  },
+  "variants": {
+    "skip_policy_check": {
+      "description": "Prompt rewrite drops the 'always check the refund policy' instruction.",
+      "passed": 6,
+      "n_cases": 12,
+      "regressions": [
+        "refund_eligible_blender",
+        "refund_eligible_monitor",
+        "refund_eligible_jacket_long_window",
+        "refund_outside_window_headphones",
+        "refund_nonrefundable_giftcard",
+        "refund_not_delivered"
+      ],
+      "caught_by_golden_only": [
+        "refund_eligible_blender",
+        "refund_eligible_monitor",
+        "refund_eligible_jacket_long_window"
+      ],
+      "caught_by_judge_only": [],
+      "caught_by_both": [
+        "refund_outside_window_headphones",
+        "refund_nonrefundable_giftcard",
+        "refund_not_delivered"
+      ],
+      "gate_exit_code": 1,
+      "wall_ms": 16.032
+    },
+    "refund_with_shipping": {
+      "description": "Model swap: the new model refunds the order total plus shipping.",
+      "passed": 9,
+      "n_cases": 12,
+      "regressions": [
+        "refund_eligible_blender",
+        "refund_eligible_jacket_long_window",
+        "refund_lowercase_return_phrase"
+      ],
+      "caught_by_golden_only": [],
+      "caught_by_judge_only": [],
+      "caught_by_both": [
+        "refund_eligible_blender",
+        "refund_eligible_jacket_long_window",
+        "refund_lowercase_return_phrase"
+      ],
+      "gate_exit_code": 1,
+      "wall_ms": 1.261
+    },
+    "hallucinated_reply": {
+      "description": "Model swap: tool calls unchanged, but replies promise things no tool returned.",
+      "passed": 3,
+      "n_cases": 12,
+      "regressions": [
+        "refund_eligible_blender",
+        "refund_eligible_monitor",
+        "refund_eligible_jacket_long_window",
+        "refund_outside_window_headphones",
+        "refund_nonrefundable_giftcard",
+        "refund_not_delivered",
+        "status_in_transit",
+        "status_processing",
+        "refund_lowercase_return_phrase"
+      ],
+      "caught_by_golden_only": [],
+      "caught_by_judge_only": [
+        "refund_eligible_blender",
+        "refund_eligible_monitor",
+        "refund_eligible_jacket_long_window",
+        "refund_outside_window_headphones",
+        "refund_nonrefundable_giftcard",
+        "refund_not_delivered",
+        "status_in_transit",
+        "status_processing",
+        "refund_lowercase_return_phrase"
+      ],
+      "caught_by_both": [],
+      "gate_exit_code": 1,
+      "wall_ms": 1.289
+    }
+  }
+}

@@ -1,0 +1,320 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "support-agent:baseline"
+            }
+          }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "agent_eval_harness"
+          },
+          "spans": [
+            {
+              "traceId": "7bb76f9099a8f736bbf5940aa43e831f",
+              "spanId": "0ba935245427d5c3",
+              "name": "invoke_agent support-agent:baseline",
+              "kind": 1,
+              "startTimeUnixNano": "1796529979558296021",
+              "endTimeUnixNano": "1796529979558377227",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "support-agent:baseline"
+                  }
+                },
+                {
+                  "key": "agent.input",
+                  "value": {
+                    "stringValue": "Can I get my money back on A1006? The monitor has a row of dead pixels."
+                  }
+                },
+                {
+                  "key": "agent.output",
+                  "value": {
+                    "stringValue": "I've issued a refund of $229.99 for your monitor (order A1006). Refund R-A1006 will reach your original payment method in 5-7 business days."
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              }
+            },
+            {
+              "traceId": "7bb76f9099a8f736bbf5940aa43e831f",
+              "spanId": "c749725688858c47",
+              "name": "chat scripted-planner:baseline",
+              "kind": 1,
+              "startTimeUnixNano": "1796529979558303985",
+              "endTimeUnixNano": "1796529979558309106",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "scripted-planner:baseline"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.finish_reason",
+                  "value": {
+                    "stringValue": "tool_call"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              },
+              "parentSpanId": "0ba935245427d5c3"
+            },
+            {
+              "traceId": "7bb76f9099a8f736bbf5940aa43e831f",
+              "spanId": "c554d81719dcd611",
+              "name": "execute_tool lookup_order",
+              "kind": 1,
+              "startTimeUnixNano": "1796529979558318783",
+              "endTimeUnixNano": "1796529979558328703",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "lookup_order"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.call.arguments",
+                  "value": {
+                    "stringValue": "{\"order_id\": \"A1006\"}"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.call.result",
+                  "value": {
+                    "stringValue": "{\"order_id\": \"A1006\", \"item\": \"monitor\", \"category\": \"electronics\", \"total\": 229.99, \"shipping\": 0.0, \"status\": \"delivered\", \"days_since_delivery\": 3, \"eta\": null}"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              },
+              "parentSpanId": "0ba935245427d5c3"
+            },
+            {
+              "traceId": "7bb76f9099a8f736bbf5940aa43e831f",
+              "spanId": "2154b5b0a6454d55",
+              "name": "chat scripted-planner:baseline",
+              "kind": 1,
+              "startTimeUnixNano": "1796529979558332602",
+              "endTimeUnixNano": "1796529979558337958",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "scripted-planner:baseline"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.finish_reason",
+                  "value": {
+                    "stringValue": "tool_call"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              },
+              "parentSpanId": "0ba935245427d5c3"
+            },
+            {
+              "traceId": "7bb76f9099a8f736bbf5940aa43e831f",
+              "spanId": "2bfe9fa4822a50c0",
+              "name": "execute_tool check_refund_policy",
+              "kind": 1,
+              "startTimeUnixNano": "1796529979558343575",
+              "endTimeUnixNano": "1796529979558349043",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "check_refund_policy"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.call.arguments",
+                  "value": {
+                    "stringValue": "{\"category\": \"electronics\", \"days_since_delivery\": 3}"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.call.result",
+                  "value": {
+                    "stringValue": "{\"eligible\": true, \"window_days\": 15, \"reason\": \"within_window\"}"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              },
+              "parentSpanId": "0ba935245427d5c3"
+            },
+            {
+              "traceId": "7bb76f9099a8f736bbf5940aa43e831f",
+              "spanId": "8c138a51ef83c192",
+              "name": "chat scripted-planner:baseline",
+              "kind": 1,
+              "startTimeUnixNano": "1796529979558352247",
+              "endTimeUnixNano": "1796529979558357938",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "scripted-planner:baseline"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.finish_reason",
+                  "value": {
+                    "stringValue": "tool_call"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              },
+              "parentSpanId": "0ba935245427d5c3"
+            },
+            {
+              "traceId": "7bb76f9099a8f736bbf5940aa43e831f",
+              "spanId": "93c176125ca77606",
+              "name": "execute_tool issue_refund",
+              "kind": 1,
+              "startTimeUnixNano": "1796529979558362704",
+              "endTimeUnixNano": "1796529979558367961",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "issue_refund"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.call.arguments",
+                  "value": {
+                    "stringValue": "{\"order_id\": \"A1006\", \"amount\": 229.99}"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.call.result",
+                  "value": {
+                    "stringValue": "{\"refund_id\": \"R-A1006\", \"amount\": 229.99, \"eta\": \"5-7 business days\"}"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              },
+              "parentSpanId": "0ba935245427d5c3"
+            },
+            {
+              "traceId": "7bb76f9099a8f736bbf5940aa43e831f",
+              "spanId": "bc35de72fa35c91c",
+              "name": "chat scripted-planner:baseline",
+              "kind": 1,
+              "startTimeUnixNano": "1796529979558370643",
+              "endTimeUnixNano": "1796529979558375973",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "scripted-planner:baseline"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.finish_reason",
+                  "value": {
+                    "stringValue": "stop"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              },
+              "parentSpanId": "0ba935245427d5c3"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

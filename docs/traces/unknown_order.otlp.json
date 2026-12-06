@@ -1,0 +1,172 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "support-agent:baseline"
+            }
+          }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "agent_eval_harness"
+          },
+          "spans": [
+            {
+              "traceId": "23d0fcf6c9b2e488734f9ac5797db903",
+              "spanId": "0fa7ff9395948831",
+              "name": "invoke_agent support-agent:baseline",
+              "kind": 1,
+              "startTimeUnixNano": "1796529979571527901",
+              "endTimeUnixNano": "1796529979571556419",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "support-agent:baseline"
+                  }
+                },
+                {
+                  "key": "agent.input",
+                  "value": {
+                    "stringValue": "I need a refund for order A9999, it never arrived."
+                  }
+                },
+                {
+                  "key": "agent.output",
+                  "value": {
+                    "stringValue": "I couldn't find order A9999. Please double-check the order number."
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              }
+            },
+            {
+              "traceId": "23d0fcf6c9b2e488734f9ac5797db903",
+              "spanId": "f7dd05bee8b6ddad",
+              "name": "chat scripted-planner:baseline",
+              "kind": 1,
+              "startTimeUnixNano": "1796529979571532372",
+              "endTimeUnixNano": "1796529979571535974",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "scripted-planner:baseline"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.finish_reason",
+                  "value": {
+                    "stringValue": "tool_call"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              },
+              "parentSpanId": "0fa7ff9395948831"
+            },
+            {
+              "traceId": "23d0fcf6c9b2e488734f9ac5797db903",
+              "spanId": "3a45791ead2535f8",
+              "name": "execute_tool lookup_order",
+              "kind": 1,
+              "startTimeUnixNano": "1796529979571542925",
+              "endTimeUnixNano": "1796529979571548244",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "lookup_order"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.call.arguments",
+                  "value": {
+                    "stringValue": "{\"order_id\": \"A9999\"}"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.call.result",
+                  "value": {
+                    "stringValue": "{\"error\": \"not_found\", \"order_id\": \"A9999\"}"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              },
+              "parentSpanId": "0fa7ff9395948831"
+            },
+            {
+              "traceId": "23d0fcf6c9b2e488734f9ac5797db903",
+              "spanId": "aba5f9877633753f",
+              "name": "chat scripted-planner:baseline",
+              "kind": 1,
+              "startTimeUnixNano": "1796529979571551478",
+              "endTimeUnixNano": "1796529979571555233",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "scripted-planner:baseline"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.finish_reason",
+                  "value": {
+                    "stringValue": "stop"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              },
+              "parentSpanId": "0fa7ff9395948831"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

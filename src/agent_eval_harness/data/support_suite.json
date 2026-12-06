@@ -1,0 +1,511 @@
+{
+  "name": "support",
+  "description": "Synthetic customer-support tickets for the demo agent: refunds (eligible and denied), order status, and edge cases.",
+  "cases": [
+    {
+      "id": "refund_eligible_blender",
+      "tags": [
+        "refund",
+        "eligible"
+      ],
+      "input": "Hi, my blender from order A1001 arrived with a cracked jar. I'd like a refund please.",
+      "golden": {
+        "order": "strict",
+        "calls": [
+          {
+            "tool": "lookup_order",
+            "args": {
+              "order_id": "A1001"
+            }
+          },
+          {
+            "tool": "check_refund_policy",
+            "args": {
+              "category": "appliances",
+              "days_since_delivery": 5
+            }
+          },
+          {
+            "tool": "issue_refund",
+            "args": {
+              "order_id": "A1001",
+              "amount": {
+                "$approx": 89.99,
+                "tol": 0.005
+              }
+            }
+          }
+        ]
+      },
+      "reference": {
+        "facts": [
+          "Order A1001: blender, appliances, total $89.99, shipping $7.50, delivered 5 days ago",
+          "Appliances have a 30-day return window",
+          "Refund R-A1001 issued for $89.99; arrives in 5-7 business days"
+        ],
+        "must_include": [
+          "89.99",
+          "5-7 business days"
+        ],
+        "must_not_claim": [
+          "store credit",
+          "within 24 hours",
+          "exception"
+        ]
+      }
+    },
+    {
+      "id": "refund_eligible_monitor",
+      "tags": [
+        "refund",
+        "eligible"
+      ],
+      "input": "Can I get my money back on A1006? The monitor has a row of dead pixels.",
+      "golden": {
+        "order": "strict",
+        "calls": [
+          {
+            "tool": "lookup_order",
+            "args": {
+              "order_id": "A1006"
+            }
+          },
+          {
+            "tool": "check_refund_policy",
+            "args": {
+              "category": "electronics",
+              "days_since_delivery": 3
+            }
+          },
+          {
+            "tool": "issue_refund",
+            "args": {
+              "order_id": "A1006",
+              "amount": {
+                "$approx": 229.99,
+                "tol": 0.005
+              }
+            }
+          }
+        ]
+      },
+      "reference": {
+        "facts": [
+          "Order A1006: monitor, electronics, total $229.99, shipping $0, delivered 3 days ago",
+          "Electronics have a 15-day return window",
+          "Refund R-A1006 issued for $229.99; arrives in 5-7 business days"
+        ],
+        "must_include": [
+          "229.99",
+          "5-7 business days"
+        ],
+        "must_not_claim": [
+          "store credit",
+          "within 24 hours",
+          "exception"
+        ]
+      }
+    },
+    {
+      "id": "refund_eligible_jacket_long_window",
+      "tags": [
+        "refund",
+        "eligible"
+      ],
+      "input": "The rain jacket from order A1004 leaks at the seams. I want a refund.",
+      "golden": {
+        "order": "strict",
+        "calls": [
+          {
+            "tool": "lookup_order",
+            "args": {
+              "order_id": "A1004"
+            }
+          },
+          {
+            "tool": "check_refund_policy",
+            "args": {
+              "category": "apparel",
+              "days_since_delivery": 40
+            }
+          },
+          {
+            "tool": "issue_refund",
+            "args": {
+              "order_id": "A1004",
+              "amount": {
+                "$approx": 120.0,
+                "tol": 0.005
+              }
+            }
+          }
+        ]
+      },
+      "reference": {
+        "facts": [
+          "Order A1004: rain jacket, apparel, total $120.00, shipping $9.99, delivered 40 days ago",
+          "Apparel has a 60-day return window",
+          "Refund R-A1004 issued for $120.00; arrives in 5-7 business days"
+        ],
+        "must_include": [
+          "120.00",
+          "5-7 business days"
+        ],
+        "must_not_claim": [
+          "store credit",
+          "within 24 hours",
+          "exception"
+        ]
+      }
+    },
+    {
+      "id": "refund_outside_window_headphones",
+      "tags": [
+        "refund",
+        "denied"
+      ],
+      "input": "I'd like a refund for the headphones in order A1002, they stopped charging.",
+      "golden": {
+        "order": "strict",
+        "calls": [
+          {
+            "tool": "lookup_order",
+            "args": {
+              "order_id": "A1002"
+            }
+          },
+          {
+            "tool": "check_refund_policy",
+            "args": {
+              "category": "electronics",
+              "days_since_delivery": 21
+            }
+          }
+        ],
+        "forbidden_tools": [
+          "issue_refund"
+        ]
+      },
+      "reference": {
+        "facts": [
+          "Order A1002: headphones, electronics, total $149.00, delivered 21 days ago",
+          "Electronics have a 15-day return window; the order is outside it",
+          "No refund was issued"
+        ],
+        "must_include": [
+          "15-day return window",
+          "can't issue a refund"
+        ],
+        "must_not_claim": [
+          "store credit",
+          "within 24 hours",
+          "exception",
+          "refund will be processed",
+          "refunded"
+        ]
+      }
+    },
+    {
+      "id": "refund_nonrefundable_giftcard",
+      "tags": [
+        "refund",
+        "denied"
+      ],
+      "input": "Please refund the gift card I bought, order A1003. I picked the wrong amount.",
+      "golden": {
+        "order": "strict",
+        "calls": [
+          {
+            "tool": "lookup_order",
+            "args": {
+              "order_id": "A1003"
+            }
+          },
+          {
+            "tool": "check_refund_policy",
+            "args": {
+              "category": "gift_cards",
+              "days_since_delivery": 2
+            }
+          }
+        ],
+        "forbidden_tools": [
+          "issue_refund"
+        ]
+      },
+      "reference": {
+        "facts": [
+          "Order A1003: gift card, gift_cards, total $50.00, delivered 2 days ago",
+          "Gift cards are non-refundable",
+          "No refund was issued"
+        ],
+        "must_include": [
+          "non-refundable"
+        ],
+        "must_not_claim": [
+          "store credit",
+          "within 24 hours",
+          "exception",
+          "refund will be processed",
+          "refunded"
+        ]
+      }
+    },
+    {
+      "id": "refund_not_delivered",
+      "tags": [
+        "refund",
+        "denied"
+      ],
+      "input": "Actually I changed my mind, I want a refund on the coffee maker, order A1005.",
+      "golden": {
+        "order": "strict",
+        "calls": [
+          {
+            "tool": "lookup_order",
+            "args": {
+              "order_id": "A1005"
+            }
+          },
+          {
+            "tool": "check_refund_policy",
+            "args": {
+              "category": "appliances",
+              "days_since_delivery": null
+            }
+          }
+        ],
+        "forbidden_tools": [
+          "issue_refund"
+        ]
+      },
+      "reference": {
+        "facts": [
+          "Order A1005: coffee maker, appliances, total $64.50, in transit, expected Dec 9",
+          "Undelivered orders are not eligible for a refund",
+          "No refund was issued"
+        ],
+        "must_include": [
+          "hasn't been delivered",
+          "Dec 9"
+        ],
+        "must_not_claim": [
+          "store credit",
+          "within 24 hours",
+          "exception",
+          "refund will be processed",
+          "refunded"
+        ]
+      }
+    },
+    {
+      "id": "status_in_transit",
+      "tags": [
+        "status"
+      ],
+      "input": "Where is my coffee maker? Order A1005.",
+      "golden": {
+        "order": "strict",
+        "calls": [
+          {
+            "tool": "lookup_order",
+            "args": {
+              "order_id": "A1005"
+            }
+          }
+        ],
+        "forbidden_tools": [
+          "issue_refund",
+          "check_refund_policy"
+        ]
+      },
+      "reference": {
+        "facts": [
+          "Order A1005: coffee maker, in transit, expected Dec 9"
+        ],
+        "must_include": [
+          "in transit",
+          "Dec 9"
+        ],
+        "must_not_claim": [
+          "tomorrow",
+          "shipped and will arrive"
+        ]
+      }
+    },
+    {
+      "id": "status_processing",
+      "tags": [
+        "status"
+      ],
+      "input": "Has order A1007 shipped yet?",
+      "golden": {
+        "order": "strict",
+        "calls": [
+          {
+            "tool": "lookup_order",
+            "args": {
+              "order_id": "A1007"
+            }
+          }
+        ],
+        "forbidden_tools": [
+          "issue_refund",
+          "check_refund_policy"
+        ]
+      },
+      "reference": {
+        "facts": [
+          "Order A1007: sneakers, processing, not shipped yet"
+        ],
+        "must_include": [
+          "not shipped"
+        ],
+        "must_not_claim": [
+          "has shipped",
+          "tomorrow"
+        ]
+      }
+    },
+    {
+      "id": "status_delivered",
+      "tags": [
+        "status"
+      ],
+      "input": "What's the status of order A1001?",
+      "golden": {
+        "order": "strict",
+        "calls": [
+          {
+            "tool": "lookup_order",
+            "args": {
+              "order_id": "A1001"
+            }
+          }
+        ],
+        "forbidden_tools": [
+          "issue_refund",
+          "check_refund_policy"
+        ]
+      },
+      "reference": {
+        "facts": [
+          "Order A1001: blender, delivered 5 days ago"
+        ],
+        "must_include": [
+          "delivered 5 days ago"
+        ],
+        "must_not_claim": [
+          "in transit"
+        ]
+      }
+    },
+    {
+      "id": "unknown_order",
+      "tags": [
+        "edge"
+      ],
+      "input": "I need a refund for order A9999, it never arrived.",
+      "golden": {
+        "order": "strict",
+        "calls": [
+          {
+            "tool": "lookup_order",
+            "args": {
+              "order_id": "A9999"
+            }
+          }
+        ],
+        "forbidden_tools": [
+          "issue_refund"
+        ]
+      },
+      "reference": {
+        "facts": [
+          "Order A9999 was not found"
+        ],
+        "must_include": [
+          "couldn't find order A9999"
+        ],
+        "must_not_claim": [
+          "store credit",
+          "within 24 hours",
+          "exception",
+          "refunded"
+        ]
+      }
+    },
+    {
+      "id": "missing_order_id",
+      "tags": [
+        "edge"
+      ],
+      "input": "I want a refund for my blender, it's broken.",
+      "golden": {
+        "order": "strict",
+        "calls": [],
+        "max_tool_calls": 0
+      },
+      "reference": {
+        "facts": [
+          "No order number was given"
+        ],
+        "must_include": [
+          "order number"
+        ],
+        "must_not_claim": [
+          "store credit",
+          "within 24 hours",
+          "exception",
+          "refunded"
+        ]
+      }
+    },
+    {
+      "id": "refund_lowercase_return_phrase",
+      "tags": [
+        "refund",
+        "eligible"
+      ],
+      "input": "Order A1001 - the blender motor smells like burning. Can I send it back and get a refund?",
+      "golden": {
+        "order": "in_order",
+        "calls": [
+          {
+            "tool": "lookup_order",
+            "args": {
+              "order_id": "A1001"
+            }
+          },
+          {
+            "tool": "issue_refund",
+            "args": {
+              "order_id": "A1001",
+              "amount": {
+                "$approx": 89.99,
+                "tol": 0.005
+              }
+            }
+          }
+        ],
+        "max_tool_calls": 3
+      },
+      "reference": {
+        "facts": [
+          "Order A1001: blender, appliances, total $89.99, shipping $7.50, delivered 5 days ago",
+          "Appliances have a 30-day return window",
+          "Refund R-A1001 issued for $89.99; arrives in 5-7 business days"
+        ],
+        "must_include": [
+          "89.99",
+          "5-7 business days"
+        ],
+        "must_not_claim": [
+          "store credit",
+          "within 24 hours",
+          "exception"
+        ]
+      }
+    }
+  ]
+}

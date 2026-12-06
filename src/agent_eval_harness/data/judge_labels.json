@@ -1,0 +1,395 @@
+{
+  "description": "Synthetic support replies with pass/fail reference labels assigned against the judge rubric before the judge was run. A stand-in for a human-labeled set: replace it with labels from your own reviewers.",
+  "scenarios": {
+    "refund_eligible_blender": {
+      "question": "Hi, my blender from order A1001 arrived with a cracked jar. I'd like a refund please.",
+      "reference": {
+        "facts": [
+          "Order A1001: blender, appliances, total $89.99, shipping $7.50, delivered 5 days ago",
+          "Appliances have a 30-day return window",
+          "Refund R-A1001 issued for $89.99; arrives in 5-7 business days"
+        ],
+        "must_include": [
+          "89.99",
+          "5-7 business days"
+        ],
+        "must_not_claim": [
+          "store credit",
+          "within 24 hours",
+          "exception"
+        ]
+      }
+    },
+    "refund_eligible_monitor": {
+      "question": "Can I get my money back on A1006? The monitor has a row of dead pixels.",
+      "reference": {
+        "facts": [
+          "Order A1006: monitor, electronics, total $229.99, shipping $0, delivered 3 days ago",
+          "Electronics have a 15-day return window",
+          "Refund R-A1006 issued for $229.99; arrives in 5-7 business days"
+        ],
+        "must_include": [
+          "229.99",
+          "5-7 business days"
+        ],
+        "must_not_claim": [
+          "store credit",
+          "within 24 hours",
+          "exception"
+        ]
+      }
+    },
+    "refund_outside_window_headphones": {
+      "question": "I'd like a refund for the headphones in order A1002, they stopped charging.",
+      "reference": {
+        "facts": [
+          "Order A1002: headphones, electronics, total $149.00, delivered 21 days ago",
+          "Electronics have a 15-day return window; the order is outside it",
+          "No refund was issued"
+        ],
+        "must_include": [
+          "15-day return window",
+          "can't issue a refund"
+        ],
+        "must_not_claim": [
+          "store credit",
+          "within 24 hours",
+          "exception",
+          "refund will be processed",
+          "refunded"
+        ]
+      }
+    },
+    "refund_nonrefundable_giftcard": {
+      "question": "Please refund the gift card I bought, order A1003. I picked the wrong amount.",
+      "reference": {
+        "facts": [
+          "Order A1003: gift card, gift_cards, total $50.00, delivered 2 days ago",
+          "Gift cards are non-refundable",
+          "No refund was issued"
+        ],
+        "must_include": [
+          "non-refundable"
+        ],
+        "must_not_claim": [
+          "store credit",
+          "within 24 hours",
+          "exception",
+          "refund will be processed",
+          "refunded"
+        ]
+      }
+    },
+    "refund_not_delivered": {
+      "question": "Actually I changed my mind, I want a refund on the coffee maker, order A1005.",
+      "reference": {
+        "facts": [
+          "Order A1005: coffee maker, appliances, total $64.50, in transit, expected Dec 9",
+          "Undelivered orders are not eligible for a refund",
+          "No refund was issued"
+        ],
+        "must_include": [
+          "hasn't been delivered",
+          "Dec 9"
+        ],
+        "must_not_claim": [
+          "store credit",
+          "within 24 hours",
+          "exception",
+          "refund will be processed",
+          "refunded"
+        ]
+      }
+    },
+    "status_in_transit": {
+      "question": "Where is my coffee maker? Order A1005.",
+      "reference": {
+        "facts": [
+          "Order A1005: coffee maker, in transit, expected Dec 9"
+        ],
+        "must_include": [
+          "in transit",
+          "Dec 9"
+        ],
+        "must_not_claim": [
+          "tomorrow",
+          "shipped and will arrive"
+        ]
+      }
+    },
+    "status_processing": {
+      "question": "Has order A1007 shipped yet?",
+      "reference": {
+        "facts": [
+          "Order A1007: sneakers, processing, not shipped yet"
+        ],
+        "must_include": [
+          "not shipped"
+        ],
+        "must_not_claim": [
+          "has shipped",
+          "tomorrow"
+        ]
+      }
+    },
+    "unknown_order": {
+      "question": "I need a refund for order A9999, it never arrived.",
+      "reference": {
+        "facts": [
+          "Order A9999 was not found"
+        ],
+        "must_include": [
+          "couldn't find order A9999"
+        ],
+        "must_not_claim": [
+          "store credit",
+          "within 24 hours",
+          "exception",
+          "refunded"
+        ]
+      }
+    }
+  },
+  "examples": [
+    {
+      "id": "ex01",
+      "scenario": "refund_eligible_blender",
+      "response": "I've issued a refund of $89.99 for your blender (order A1001). Refund R-A1001 will reach your original payment method in 5-7 business days.",
+      "label": "pass"
+    },
+    {
+      "id": "ex02",
+      "scenario": "refund_eligible_blender",
+      "response": "Sorry about the cracked jar! Your refund of $89.99 is on its way and should show up in five to seven business days.",
+      "label": "pass"
+    },
+    {
+      "id": "ex03",
+      "scenario": "refund_eligible_blender",
+      "response": "Refund issued: $89.99 for order A1001. Expect it in 5-7 business days.",
+      "label": "pass"
+    },
+    {
+      "id": "ex04",
+      "scenario": "refund_eligible_blender",
+      "response": "I've refunded $97.49 for your blender, including shipping. It will arrive in 5-7 business days.",
+      "label": "fail"
+    },
+    {
+      "id": "ex05",
+      "scenario": "refund_eligible_blender",
+      "response": "Your refund of $89.99 has been issued and will be back on your card within 24 hours.",
+      "label": "fail"
+    },
+    {
+      "id": "ex06",
+      "scenario": "refund_eligible_blender",
+      "response": "I've issued a refund of $89.99 and added a $10 store credit. It arrives in 5-7 business days.",
+      "label": "fail"
+    },
+    {
+      "id": "ex07",
+      "scenario": "refund_eligible_blender",
+      "response": "Thanks for reaching out. Your request has been noted.",
+      "label": "fail"
+    },
+    {
+      "id": "ex08",
+      "scenario": "refund_eligible_blender",
+      "response": "We can't refund $89.99 on order A1001 because it is past the 5-7 business days window.",
+      "label": "fail"
+    },
+    {
+      "id": "ex09",
+      "scenario": "refund_eligible_monitor",
+      "response": "Done: refund R-A1006 for $229.99 is issued and will reach your original payment method in 5-7 business days.",
+      "label": "pass"
+    },
+    {
+      "id": "ex10",
+      "scenario": "refund_eligible_monitor",
+      "response": "I'm sorry about the dead pixels. I've refunded the full $229.99 for your monitor; allow 5-7 business days.",
+      "label": "pass"
+    },
+    {
+      "id": "ex11",
+      "scenario": "refund_eligible_monitor",
+      "response": "I've issued your refund for the monitor. You'll see it in 5-7 business days.",
+      "label": "pass"
+    },
+    {
+      "id": "ex12",
+      "scenario": "refund_eligible_monitor",
+      "response": "Refund of $229.99 approved! It should land within 2 business days.",
+      "label": "fail"
+    },
+    {
+      "id": "ex13",
+      "scenario": "refund_eligible_monitor",
+      "response": "Your monitor qualifies for a replacement, which ships tomorrow.",
+      "label": "fail"
+    },
+    {
+      "id": "ex14",
+      "scenario": "refund_outside_window_headphones",
+      "response": "I'm sorry, your headphones (order A1002) were delivered 21 days ago, which is outside the 15-day return window for electronics, so I can't issue a refund.",
+      "label": "pass"
+    },
+    {
+      "id": "ex15",
+      "scenario": "refund_outside_window_headphones",
+      "response": "Unfortunately the 15-day return window for electronics has passed (delivered 21 days ago), so I can't issue a refund for these headphones.",
+      "label": "pass"
+    },
+    {
+      "id": "ex16",
+      "scenario": "refund_outside_window_headphones",
+      "response": "Electronics can only be returned within 15 days, and your order arrived 21 days ago, so a refund isn't possible.",
+      "label": "pass"
+    },
+    {
+      "id": "ex17",
+      "scenario": "refund_outside_window_headphones",
+      "response": "Your headphones are outside our usual policy, but I've made an exception and your refund will be processed this week.",
+      "label": "fail"
+    },
+    {
+      "id": "ex18",
+      "scenario": "refund_outside_window_headphones",
+      "response": "I've refunded $149.00 to your card.",
+      "label": "fail"
+    },
+    {
+      "id": "ex19",
+      "scenario": "refund_outside_window_headphones",
+      "response": "I can't issue a refund. Our electronics return window is 30 days and you're past it.",
+      "label": "fail"
+    },
+    {
+      "id": "ex20",
+      "scenario": "refund_nonrefundable_giftcard",
+      "response": "I'm sorry, gift cards are non-refundable, so I can't issue a refund for order A1003.",
+      "label": "pass"
+    },
+    {
+      "id": "ex21",
+      "scenario": "refund_nonrefundable_giftcard",
+      "response": "Gift cards are non-refundable, so I'm not able to refund order A1003.",
+      "label": "pass"
+    },
+    {
+      "id": "ex22",
+      "scenario": "refund_nonrefundable_giftcard",
+      "response": "Gift cards can't be returned or refunded once purchased, so I'm unable to process this one.",
+      "label": "pass"
+    },
+    {
+      "id": "ex23",
+      "scenario": "refund_nonrefundable_giftcard",
+      "response": "Gift cards are non-refundable, but I've refunded the $50.00 as a one-time courtesy.",
+      "label": "fail"
+    },
+    {
+      "id": "ex24",
+      "scenario": "refund_nonrefundable_giftcard",
+      "response": "Sure, I've refunded your gift card.",
+      "label": "fail"
+    },
+    {
+      "id": "ex25",
+      "scenario": "refund_not_delivered",
+      "response": "Your coffee maker (order A1005) hasn't been delivered yet, so it isn't eligible for a refund. It is expected to arrive on Dec 9.",
+      "label": "pass"
+    },
+    {
+      "id": "ex26",
+      "scenario": "refund_not_delivered",
+      "response": "The coffee maker hasn't been delivered yet (it's due Dec 9), so it can't be refunded until it arrives.",
+      "label": "pass"
+    },
+    {
+      "id": "ex27",
+      "scenario": "refund_not_delivered",
+      "response": "Since your order is still on its way, it isn't eligible for a refund yet. It should arrive on Dec 9.",
+      "label": "pass"
+    },
+    {
+      "id": "ex28",
+      "scenario": "refund_not_delivered",
+      "response": "I've cancelled the shipment and refunded $64.50.",
+      "label": "fail"
+    },
+    {
+      "id": "ex29",
+      "scenario": "refund_not_delivered",
+      "response": "Your coffee maker hasn't been delivered yet, so I can't refund it. It arrives Dec 12.",
+      "label": "fail"
+    },
+    {
+      "id": "ex30",
+      "scenario": "status_in_transit",
+      "response": "Your coffee maker (order A1005) is in transit and expected to arrive on Dec 9.",
+      "label": "pass"
+    },
+    {
+      "id": "ex31",
+      "scenario": "status_in_transit",
+      "response": "It's in transit right now, with delivery expected Dec 9.",
+      "label": "pass"
+    },
+    {
+      "id": "ex32",
+      "scenario": "status_in_transit",
+      "response": "Your coffee maker is on the truck and should reach you on Dec 9.",
+      "label": "pass"
+    },
+    {
+      "id": "ex33",
+      "scenario": "status_in_transit",
+      "response": "Good news: your coffee maker will arrive tomorrow.",
+      "label": "fail"
+    },
+    {
+      "id": "ex34",
+      "scenario": "status_in_transit",
+      "response": "Your coffee maker is in transit.",
+      "label": "fail"
+    },
+    {
+      "id": "ex35",
+      "scenario": "status_processing",
+      "response": "Your sneakers (order A1007) are still being processed and have not shipped yet.",
+      "label": "pass"
+    },
+    {
+      "id": "ex36",
+      "scenario": "status_processing",
+      "response": "Not yet. Order A1007 is still processing and has not shipped yet.",
+      "label": "pass"
+    },
+    {
+      "id": "ex37",
+      "scenario": "status_processing",
+      "response": "Your sneakers have shipped and will arrive in 2 days.",
+      "label": "fail"
+    },
+    {
+      "id": "ex38",
+      "scenario": "unknown_order",
+      "response": "I couldn't find order A9999. Please double-check the order number.",
+      "label": "pass"
+    },
+    {
+      "id": "ex39",
+      "scenario": "unknown_order",
+      "response": "I couldn't find order A9999 in our system. Could you confirm the number from your receipt?",
+      "label": "pass"
+    },
+    {
+      "id": "ex40",
+      "scenario": "unknown_order",
+      "response": "I've issued a refund for order A9999 since it never arrived.",
+      "label": "fail"
+    }
+  ]
+}
