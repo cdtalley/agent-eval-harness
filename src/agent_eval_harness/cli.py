@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import importlib
 import json
+import os
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -62,6 +63,8 @@ def _load_agent(spec: str) -> Agent:
     module, _, attr = spec.partition(":")
     if not attr:
         raise ValueError("--agent must look like package.module:factory")
+    if os.getcwd() not in sys.path:  # console scripts don't put the working dir on sys.path
+        sys.path.insert(0, os.getcwd())
     factory = getattr(importlib.import_module(module), attr)
     return factory() if callable(factory) and not hasattr(factory, "run") else factory
 

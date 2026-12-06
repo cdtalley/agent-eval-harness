@@ -132,10 +132,10 @@ agent-eval calibrate --min-kappa 0.4
 Put your own agent under test. Any object with `name` and `run(ticket, recorder) -> str` works; see [`examples/my_agent.py`](examples/my_agent.py):
 
 ```bash
-agent-eval run --agent examples.my_agent:build --judge none
+agent-eval run --agent examples.my_agent:build --judge none   # exit 1: its tool calls differ from the goldens
 ```
 
-Use a real judge model (optional):
+Use a real judge model (optional). If the backend is unreachable, every judged case fails and the gate exits 1, so a broken judge can never approve a change:
 
 ```bash
 agent-eval run --judge ollama --judge-model llama3.2                 # local Ollama
