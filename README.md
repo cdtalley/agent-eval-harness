@@ -1,5 +1,7 @@
 # agent-eval-harness
 
+**[Live demo: https://agent-eval-harness-lemon.vercel.app](https://agent-eval-harness-lemon.vercel.app)** (results from this repo's committed synthetic-data run)
+
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 ![Dependencies](https://img.shields.io/badge/runtime%20deps-none-lightgrey)
