@@ -20,6 +20,13 @@ Manual spot checks miss these. Unit tests on the tools miss them too, because th
 
 **Who it's for:** AI and platform engineers who own production agents, ML leads who need a release gate before a prompt or model change goes live, and forward-deployed teams who must show a client that an agent change is safe before rollout.
 
+## Production context
+
+Drake Talley builds agent workflows for client engagements: LangGraph and LangChain specialist agents with typed state and replayable run history, and a Google ADK agent that loads field data into WellView for an oil and gas operator. This harness is the release gate for that kind of agent.
+
+No client code or data is included. Everything in [Results](#results-synthetic-data) below comes from simulated agents on synthetic cases.
+
+
 ## Architecture
 
 ```mermaid
