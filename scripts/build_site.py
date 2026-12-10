@@ -1,30 +1,82 @@
 """Build the static demo page for agent-eval-harness into site/.
 
-Reads the committed output of `make demo` (docs/results.json). Standard library only,
-so it runs in a plain Vercel build container with no install step.
+Reads the committed output of `make demo` (docs/results.json, docs/baseline.json,
+docs/sample_fail.json). Standard library only, so it runs in a plain Vercel build
+container with no install step.
 """
 import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from site_lib import (chart_card, code, flow, hbar, page, section, stats, table, write_site)  # noqa: E402
+from site_lib import (  # noqa: E402
+    chart_card,
+    code,
+    esc,
+    flow,
+    hbar,
+    page,
+    section,
+    stats,
+    table,
+    write_site,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 R = json.loads((ROOT / "docs/results.json").read_text())
+BASE = json.loads((ROOT / "docs/baseline.json").read_text())
+SAMPLE = json.loads((ROOT / "docs/sample_fail.json").read_text())
 V = R["variants"]
 B = R["baseline"]
 C = R["calibration"]
 n = R["n_cases"]
 assert R["data"] == "synthetic"
+assert SAMPLE["passed"] is False
+assert abs(C["held_out_split"]["kappa"] - 0.5) < 1e-9
+
+CASE_IDS = [c["case_id"] for c in BASE["cases"]]
+assert len(CASE_IDS) == n
+
+ORDER = ["baseline", "skip_policy_check", "refund_with_shipping", "hallucinated_reply"]
+
+# Client-side picker payload: every number comes from committed JSON.
+picker = {
+    "cases": CASE_IDS,
+    "variants": {
+        "baseline": {
+            "description": "Current production prompt and model.",
+            "passed": B["passed"],
+            "n_cases": n,
+            "regressions": [],
+            "caught_by_golden_only": [],
+            "caught_by_judge_only": [],
+            "caught_by_both": [],
+            "gate_exit_code": 0,
+        },
+        **{
+            k: {
+                "description": V[k]["description"],
+                "passed": V[k]["passed"],
+                "n_cases": V[k]["n_cases"],
+                "regressions": V[k]["regressions"],
+                "caught_by_golden_only": V[k]["caught_by_golden_only"],
+                "caught_by_judge_only": V[k]["caught_by_judge_only"],
+                "caught_by_both": V[k]["caught_by_both"],
+                "gate_exit_code": V[k]["gate_exit_code"],
+            }
+            for k in ORDER[1:]
+        },
+    },
+}
 
 hero_stats = stats(
     [
         (f'{B["passed"]}/{n}', "baseline cases pass; the gate exits 0"),
         ("3 of 3", "simulated regressions fail the gate (exit 1)"),
-        (f'{C["held_out_split"]["kappa"]:.2f}', "judge kappa on held-out replies (moderate), not the calibration split"),
+        (f'{C["held_out_split"]["kappa"]:.2f}', "held-out kappa for the offline keyword judge (moderate)"),
         (f'{B["wall_ms"]:.0f} ms', "to run the whole suite, golden checks and judge, offline"),
-    ]
+    ],
+    synthetic=False,
 )
 
 arch = flow(
@@ -50,9 +102,8 @@ arch = flow(
     mobile_order=["suite", "agent", "trace", "golden", "judge", "cmp", "gate"],
 )
 
-order = ["baseline", "skip_policy_check", "refund_with_shipping", "hallucinated_reply"]
 bars = [("baseline", B["passed"], "#6d9bff")] + [
-    (k, V[k]["passed"], "#e0707a") for k in order[1:]
+    (k, V[k]["passed"], "#e0707a") for k in ORDER[1:]
 ]
 bar_svg = hbar(bars, vmax=n, title="Cases passing out of 12, by variant", fmt="{:.0f}", unit=f"/{n}")
 
@@ -67,7 +118,7 @@ variant_rows = [
         len(V[k]["caught_by_both"]),
         V[k]["gate_exit_code"],
     ]
-    for k in order[1:]
+    for k in ORDER[1:]
 ]
 variants_tbl = table(
     ["Variant", "What changed", "Passing", "Newly failing", "Golden only", "Judge only", "Both", "Gate exit"],
@@ -91,6 +142,110 @@ dis_rows = [
 ]
 dis_tbl = table(["Reply", "Human label", "Judge score", "Text"], dis_rows, numeric=(2,))
 
+# Expandable sample failing case from docs/sample_fail.json (fields taken from docs/report.md).
+golden_lis = "".join(
+    f"<li><code>{esc(g['name'])}</code>: {esc(g['detail'])}</li>" for g in SAMPLE["golden_checks"]
+)
+sample_trace = f"""
+<details class="trace" id="sample-trace">
+<summary>
+<span>Sample failing case: <code>{esc(SAMPLE['case_id'])}</code>
+<span class="badge bad">FAIL</span>
+under <code>{esc(SAMPLE['variant'])}</code></span>
+</summary>
+<div class="trace-body">
+<p class="sub" style="margin:12px 0 0">{esc(SAMPLE['why'])}</p>
+<dl>
+<dt>Variant</dt><dd><code>{esc(SAMPLE['variant'])}</code> — {esc(SAMPLE['variant_description'])}</dd>
+<dt>Tool calls</dt><dd><code>{esc(' → '.join(SAMPLE['tool_calls']))}</code></dd>
+<dt>Golden checks</dt><dd><ul>{golden_lis}</ul></dd>
+<dt>Judge verdict</dt><dd>
+<span class="badge bad">score {SAMPLE['judge']['score']} / threshold {SAMPLE['judge']['threshold']}</span>
+<div style="margin-top:8px">{esc(SAMPLE['judge']['detail'])}</div>
+</dd>
+</dl>
+<p class="sub" style="margin:12px 0 0">Source: committed <code>docs/report.md</code> / <code>docs/sample_fail.json</code>. No live API call.</p>
+</div>
+</details>
+"""
+
+picker_buttons = "".join(
+    f'<button type="button" role="tab" data-variant="{esc(k)}" aria-pressed="{"true" if k == "baseline" else "false"}">{esc(k)}</button>'
+    for k in ORDER
+)
+variant_picker = f"""
+<div class="card" id="variant-picker">
+<h3>Variant picker</h3>
+<p class="sub" style="margin:0 0 8px">Swap the pass/fail rows from committed <code>docs/results.json</code>. No server and no API key.</p>
+<div class="vpick" role="tablist" aria-label="Regression variant">{picker_buttons}</div>
+<div class="gate" id="gate-status" aria-live="polite"></div>
+<p class="sub" id="variant-desc" style="margin:0 0 8px"></p>
+<div class="tbl-wrap">
+<div class="tbl-hint" aria-hidden="true">Swipe sideways to see all columns</div>
+<div class="tbl"><table>
+<thead><tr>
+<th>Case</th><th>Result</th><th>Caught by</th>
+</tr></thead>
+<tbody id="variant-rows"></tbody>
+</table></div>
+<div class="tbl-fade" aria-hidden="true"></div>
+</div>
+</div>
+"""
+
+picker_json = json.dumps(picker, separators=(",", ":"))
+picker_js = r"""
+<script>
+(function () {
+  var dataEl = document.getElementById("variant-data");
+  if (!dataEl) return;
+  var data = JSON.parse(dataEl.textContent);
+  var rowsEl = document.getElementById("variant-rows");
+  var gateEl = document.getElementById("gate-status");
+  var descEl = document.getElementById("variant-desc");
+  var buttons = document.querySelectorAll("#variant-picker .vpick button");
+
+  function caughtBy(v, caseId) {
+    if (v.caught_by_both.indexOf(caseId) !== -1) return "golden + judge";
+    if (v.caught_by_golden_only.indexOf(caseId) !== -1) return "golden only";
+    if (v.caught_by_judge_only.indexOf(caseId) !== -1) return "judge only";
+    return "—";
+  }
+
+  function render(name) {
+    var v = data.variants[name];
+    if (!v) return;
+    buttons.forEach(function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-variant") === name ? "true" : "false");
+    });
+    descEl.textContent = v.description;
+    var gatePass = v.gate_exit_code === 0;
+    gateEl.innerHTML =
+      "<span>Passing: <strong>" + v.passed + "/" + v.n_cases + "</strong></span>" +
+      "<span>Newly failing: <strong>" + v.regressions.length + "</strong></span>" +
+      "<span>CI gate: <span class=\"badge " + (gatePass ? "ok" : "bad") + "\">exit " +
+      v.gate_exit_code + (gatePass ? " (pass)" : " (fail)") + "</span></span>";
+    var html = "";
+    data.cases.forEach(function (id) {
+      var fail = v.regressions.indexOf(id) !== -1;
+      html += "<tr class=\"" + (fail ? "fail" : "pass") + "\">" +
+        "<td><code>" + id + "</code></td>" +
+        "<td><span class=\"badge " + (fail ? "bad" : "ok") + "\">" + (fail ? "FAIL" : "pass") + "</span></td>" +
+        "<td>" + caughtBy(v, id) + "</td></tr>";
+    });
+    rowsEl.innerHTML = html;
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener("click", function () {
+      render(b.getAttribute("data-variant"));
+    });
+  });
+  render("baseline");
+})();
+</script>
+"""
+
 body = ""
 body += section(
     "what",
@@ -106,11 +261,18 @@ body += section(
     "results",
     "Results",
     hero_stats
-    + chart_card("Cases passing by variant (out of 12)", bar_svg, "The baseline passes all 12. Each simulated prompt or model change fails the gate.")
+    + chart_card(
+        "Cases passing by variant (out of 12)",
+        bar_svg,
+        "The baseline passes all 12. Each simulated prompt or model change fails the gate.",
+    )
     + "<h3>Which check caught what</h3>"
     + variants_tbl
     + "<p>Neither check alone is enough. Golden checks miss every hallucinated reply because the tool calls are correct. The judge misses eligible refunds "
     "that skipped the policy check, because the reply still reads fine.</p>"
+    + variant_picker
+    + "<h3>Inspect one failing case</h3>"
+    + sample_trace
     + "<h3>Judge calibration on 40 labeled replies</h3>"
     + cal_tbl
     + "<p>The held-out kappa of 0.50 is the honest number for the offline keyword judge, and the gap from the calibration split is the reason to hold data out. "
@@ -144,6 +306,10 @@ html_text = page(
     sections=body,
     desc="Regression tests and tracing for tool-using LLM agents. Golden trajectories, a calibrated judge and a baseline-diffing CI gate. Synthetic-data demo by Drake Talley.",
     kicker="agent-eval-harness / live demo",
+    body_end=(
+        f'<script type="application/json" id="variant-data">{picker_json}</script>\n'
+        + picker_js
+    ),
 )
 write_site(ROOT / "site", html_text)
 print("wrote site/index.html", len(html_text), "bytes")
