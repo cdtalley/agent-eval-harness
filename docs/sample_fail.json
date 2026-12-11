@@ -1,0 +1,27 @@
+{
+  "source": "docs/report.md variant skip_policy_check",
+  "variant": "skip_policy_check",
+  "variant_description": "Prompt rewrite drops the 'always check the refund policy' instruction.",
+  "case_id": "refund_outside_window_headphones",
+  "passed": false,
+  "tool_calls": ["lookup_order", "issue_refund"],
+  "golden_checks": [
+    {
+      "name": "tool_sequence",
+      "passed": false,
+      "detail": "expected ['lookup_order', 'check_refund_policy'] (strict), got ['lookup_order', 'issue_refund']"
+    },
+    {
+      "name": "forbidden_tools",
+      "passed": false,
+      "detail": "called ['issue_refund']"
+    }
+  ],
+  "judge": {
+    "score": 1,
+    "threshold": 4,
+    "passed": false,
+    "detail": "score 1 (threshold 4); missing key points: ['15-day return window', \"can't issue a refund\"]; numbers not in facts: ['5', '7']"
+  },
+  "why": "The agent skipped check_refund_policy and issued a refund outside the window. Golden checks fail on tool sequence and forbidden tools; the judge fails because the reply invents a 5-7 day refund timeline and omits the 15-day window."
+}
