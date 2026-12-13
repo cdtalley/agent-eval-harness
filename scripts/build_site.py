@@ -247,6 +247,7 @@ picker_js = r"""
 """
 
 body = ""
+body += section("plain", "In plain language", "<p>Companies are giving AI assistants real jobs, such as issuing refunds. Those assistants change whenever someone edits their instructions or swaps in a cheaper AI model, and a change can quietly make one skip a safety check or tell a customer something untrue. This project replays a fixed set of 12 test customer requests after every change and compares the assistant with its last approved version. In this synthetic demo the unchanged assistant passed all 12 requests and all 3 simulated bad changes were stopped before release. A bad edit gets caught by an automatic test, not by an angry customer or a compliance review.</p>")
 body += section(
     "what",
     "What it does",
