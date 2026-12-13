@@ -57,6 +57,15 @@ h1{font-size:clamp(24px,4.2vw,36px);line-height:1.15;margin:8px 0 10px;letter-sp
 .brief-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
 .brief-card .t{font:11px var(--mono);color:var(--accent);text-transform:uppercase;letter-spacing:.05em;margin:0 0 6px}
 .brief-card p{margin:0;font-size:13.5px;line-height:1.4;color:#c9d2e4}
+.client-story{margin:0 0 16px;border:1px solid var(--border);border-radius:12px;background:var(--card);padding:14px 16px}
+.client-story .cs-head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 12px}
+.client-story h2{font-size:15px;margin:0;font-weight:600}
+.client-story .cs-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.client-story .cs-cell{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px 14px;min-width:0}
+.client-story .cs-cell .t{font:11px var(--mono);color:var(--accent);text-transform:uppercase;letter-spacing:.05em;margin:0 0 6px}
+.client-story .cs-cell p{margin:0;font-size:13.5px;line-height:1.4;color:#c9d2e4}
+.client-story .roles{margin:12px 0 0;font-size:13px;color:var(--muted);line-height:1.45}
+.client-story .roles strong{color:var(--fg);font-weight:600}
 
 .story{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin:0 0 8px;min-width:0;max-width:100%;overflow-x:clip}
 .story-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
@@ -167,8 +176,12 @@ footer{border-top:1px solid var(--border);padding:28px 0 44px;color:var(--muted)
 
 @media(max-width:900px){
   .brief{grid-template-columns:1fr}
+  .client-story .cs-grid{grid-template-columns:1fr 1fr}
   #story-metrics{grid-template-columns:repeat(2,1fr)}
   .fail-grid{grid-template-columns:1fr}
+}
+@media(max-width:560px){
+  .client-story .cs-grid{grid-template-columns:1fr}
 }
 @media(max-width:700px){
   .grid{grid-template-columns:repeat(2,1fr);gap:10px}
@@ -340,7 +353,7 @@ def page(*, repo, title, tagline, lede, sections, desc, kicker=None, extra_links
     gh = f"https://github.com/cdtalley/{repo}"
     links = "".join(f'<a class="btn" href="{esc(u)}">{esc(t)}</a>' for t, u in extra_links)
     ctas = hero_ctas or (
-        f'<button type="button" class="btn p" id="run-demo-hero">Run evaluation</button>'
+        f'<button type="button" class="btn p" id="run-demo-hero">Run the demo</button>'
         f'<a class="btn" href="{gh}">GitHub</a>'
         f'<a class="btn" href="{PORTFOLIO}">draketalley.ai</a>{links}'
     )

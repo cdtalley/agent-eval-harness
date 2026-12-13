@@ -8,6 +8,15 @@
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 ![Dependencies](https://img.shields.io/badge/runtime%20deps-none-lightgrey)
 
+**Client story** (illustrative scenario · not a named client)
+
+1. **The situation:** A company with a customer-support agent that calls refund and order-status APIs wants every prompt or model change checked before it merges.
+2. **What breaks:** A rewrite can skip the refund-policy lookup or invent a delivery promise. The tools still return 200s; customers and compliance see the damage first.
+3. **What I built:** Drake Talley built a CI release gate: OTel-style trajectories, golden tool checks, an LLM-as-judge calibrated with Cohen’s κ, and a baseline diff that exits non-zero on regression.
+4. **How you know it works:** Synthetic suite in this repo: baseline **12/12** (exit 0); three simulated variants each exit 1; held-out judge–human Cohen’s κ **0.50** (mock-heuristic judge).
+
+**Roles this maps to:** Forward Deployed Engineer, AI Engineer, ML Engineer, Data Scientist.
+
 **Regression tests and tracing for tool-using LLM agents. A prompt edit or a model swap can't quietly break production, because CI fails first.**
 
 Every agent run is recorded as an OpenTelemetry-style trace. The harness checks the tool calls against golden trajectories (which tools, in what order, with which arguments) and grades the final reply with an LLM-as-judge that has been calibrated against labeled examples. The CLI compares the run with a stored baseline and exits non-zero on any regression, so it drops straight into a CI pipeline.
