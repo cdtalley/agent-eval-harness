@@ -2,6 +2,8 @@
 
 **[Live demo: https://agent-eval-harness-lemon.vercel.app](https://agent-eval-harness-lemon.vercel.app)** (results from this repo's committed synthetic-data run)
 
+[![Live demo page: top of the page, desktop](docs/demo-screenshot.png)](https://agent-eval-harness-lemon.vercel.app)
+
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 ![Dependencies](https://img.shields.io/badge/runtime%20deps-none-lightgrey)
@@ -9,6 +11,10 @@
 **Regression tests and tracing for tool-using LLM agents. A prompt edit or a model swap can't quietly break production, because CI fails first.**
 
 Every agent run is recorded as an OpenTelemetry-style trace. The harness checks the tool calls against golden trajectories (which tools, in what order, with which arguments) and grades the final reply with an LLM-as-judge that has been calibrated against labeled examples. The CLI compares the run with a stored baseline and exits non-zero on any regression, so it drops straight into a CI pipeline.
+
+## In plain language
+
+Companies are giving AI assistants real jobs, such as issuing refunds. Those assistants change whenever someone edits their instructions or swaps in a cheaper AI model, and a change can quietly make one skip a safety check or tell a customer something untrue. This project replays a fixed set of 12 test customer requests after every change and compares the assistant with its last approved version. In this synthetic demo the unchanged assistant passed all 12 requests and all 3 simulated bad changes were stopped before release. A bad edit gets caught by an automatic test, not by an angry customer or a compliance review.
 
 ## The business problem
 
