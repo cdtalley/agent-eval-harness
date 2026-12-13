@@ -43,7 +43,7 @@ nav .brand{color:var(--fg);font-weight:600;letter-spacing:-.01em}
 /* hero / story */
 header.hero{padding:28px 0 8px}
 .kicker{font:12px/1.4 var(--mono);color:var(--accent);letter-spacing:.04em;text-transform:uppercase}
-h1{font-size:clamp(26px,4.4vw,38px);line-height:1.12;margin:8px 0 10px;letter-spacing:-.025em;font-weight:600;max-width:22ch}
+h1{font-size:clamp(24px,4.2vw,36px);line-height:1.15;margin:8px 0 10px;letter-spacing:-.025em;font-weight:600;max-width:28ch}
 .lede{font-size:16px;color:#c2cad9;max-width:640px;margin:0 0 14px;line-height:1.45}
 .btns{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border:1px solid var(--border);border-radius:9px;text-decoration:none;color:var(--fg);font-size:14px;font-weight:500;background:var(--card);cursor:pointer;font-family:inherit;line-height:1.2}
@@ -340,7 +340,7 @@ def page(*, repo, title, tagline, lede, sections, desc, kicker=None, extra_links
     gh = f"https://github.com/cdtalley/{repo}"
     links = "".join(f'<a class="btn" href="{esc(u)}">{esc(t)}</a>' for t, u in extra_links)
     ctas = hero_ctas or (
-        f'<button type="button" class="btn p" id="run-demo-hero">Run the demo</button>'
+        f'<button type="button" class="btn p" id="run-demo-hero">Run evaluation</button>'
         f'<a class="btn" href="{gh}">GitHub</a>'
         f'<a class="btn" href="{PORTFOLIO}">draketalley.ai</a>{links}'
     )

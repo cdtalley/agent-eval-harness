@@ -77,28 +77,28 @@ demo_data = {
 }
 
 brief = """
-<div class="brief" aria-label="What to know in ten seconds">
-  <div class="brief-card"><div class="t">The problem</div>
-  <p>Teams ship a new agent or prompt version and quality quietly gets worse. Nobody notices until customers do.</p></div>
-  <div class="brief-card"><div class="t">What this does</div>
-  <p>It runs every new version against a fixed set of 12 test tickets, scores each answer with an LLM judge checked against human labels, and blocks the release if quality drops.</p></div>
-  <div class="brief-card"><div class="t">What a result means</div>
-  <p>v1 passes all 12. v2 drops the refund-policy check: 6 tickets fail, the gate turns red, and the release is blocked before merge.</p></div>
+<div class="brief" aria-label="Eval gate summary">
+  <div class="brief-card"><div class="t">Failure mode</div>
+  <p>A prompt edit or model swap changes tool order, arguments or reply grounding with no exception. Unit tests on the tools still pass.</p></div>
+  <div class="brief-card"><div class="t">Checks</div>
+  <p>Golden trajectories (sequence, args, forbidden tools) plus an LLM-as-judge scored 1–5 and calibrated with Cohen’s κ on held-out labels.</p></div>
+  <div class="brief-card"><div class="t">Gate contract</div>
+  <p>Diff vs stored baseline: newly failing cases → exit 1. On this synthetic suite, baseline is 12/12; <code>skip_policy_check</code> is 6/12 with 6 regressions.</p></div>
 </div>
 """
 
 story = f"""
 <div class="story" id="demo" aria-label="Interactive release story">
   <div class="story-top">
-    <h2>Release check <span class="pill">Simulated · synthetic data</span></h2>
+    <h2>Suite runner <span class="pill">Simulated · synthetic data</span></h2>
   </div>
-  <div class="story-steps" role="list" aria-label="Demo progress">
-    <div class="step" data-story-step="1" role="listitem">1 · v1 passes</div>
-    <div class="step" data-story-step="2" role="listitem">2 · v2 regresses</div>
-    <div class="step" data-story-step="3" role="listitem">3 · release blocked</div>
+  <div class="story-steps" role="list" aria-label="Evaluation stages">
+    <div class="step" data-story-step="1" role="listitem">1 · baseline</div>
+    <div class="step" data-story-step="2" role="listitem">2 · skip_policy_check</div>
+    <div class="step" data-story-step="3" role="listitem">3 · gate exit 1</div>
   </div>
   <div class="story-controls btn-row">
-    <button type="button" class="btn p" id="run-demo">Run the demo</button>
+    <button type="button" class="btn p" id="run-demo">Run evaluation</button>
     <button type="button" class="btn" id="story-reset">Reset</button>
   </div>
   <p id="story-status" role="status" aria-live="polite"></p>
@@ -106,8 +106,8 @@ story = f"""
   <div id="story-metrics"></div>
   <div id="story-stage"></div>
   <div class="prod-line">
-    <strong>In production this means</strong>
-    <p>Catching a support-bot regression — a prompt that stops checking refund policy — before customers see wrong refunds on real orders.</p>
+    <strong>Production mapping</strong>
+    <p>Same pattern on a support agent with refund tools: a prompt that drops <code>check_refund_policy</code> fails golden sequence / forbidden-tool checks (and often the judge) before the change merges.</p>
   </div>
   <div id="story-fails" hidden></div>
 </div>
@@ -119,23 +119,23 @@ hero_stats = stats(
     [
         (
             f'{B["passed"]}/{n}',
-            "baseline cases pass",
-            "v1 handled every fixed test ticket correctly; gate exit 0 means CI would merge.",
+            "baseline pass rate",
+            "Cases where golden checks and judge both pass on the approved agent; gate exit 0.",
         ),
         (
             "3 of 3",
-            "simulated regressions blocked",
-            "Each prompt/model change failed the gate (exit 1), so a bad release would not merge.",
+            "variant gate exits",
+            "skip_policy_check, refund_with_shipping and hallucinated_reply each exit 1 vs baseline.",
         ),
         (
             f'{C["held_out_split"]["kappa"]:.2f}',
-            "held-out judge–human kappa",
-            "How often the automatic grade agrees with human labels on replies it has not seen — so you can trust the grade.",
+            "held-out Cohen’s κ",
+            "Judge–human agreement on the odd-index split after choosing threshold ≥ 4 on the even-index split.",
         ),
         (
             f'{B["wall_ms"]:.0f} ms',
-            "full suite runtime (offline)",
-            "Time to run all 12 tickets, golden checks and the mock judge on this machine.",
+            "suite wall time",
+            "Wall-clock for 12 cases + golden checks + mock-heuristic judge on this machine.",
         ),
     ],
     synthetic=False,
@@ -217,7 +217,7 @@ body = ""
 body += section("plain", "In plain language", PLAIN)
 body += section(
     "what",
-    "What it does",
+    "How the gate works",
     "<p>Teams ship agents that call real tools: refund APIs, CRMs, ticketing. A prompt edit, a vendor model deprecation or a cheaper model swap can break "
     "the agent's decisions without raising an error: it skips a policy check, refunds the wrong amount, or tells the customer something no tool returned.</p>"
     "<p>This harness records every run as an OpenTelemetry-style trace, checks the tool calls against golden trajectories (which tools, in what order, "
@@ -227,18 +227,18 @@ body += section(
 body += section("arch", "Architecture", arch, "One run produces traces, golden-check results and judge scores. The gate compares them with the baseline.")
 body += section(
     "results",
-    "Committed results",
+    "Results (docs/results.json)",
     hero_stats
     + chart_card(
-        "Cases passing by variant (out of 12)",
+        "Pass count by agent variant (n=12)",
         bar_svg,
         "The baseline passes all 12. Each simulated prompt or model change fails the gate. Numbers from docs/results.json.",
     )
-    + "<h3>Which check caught what</h3>"
+    + "<h3>Regression attribution (golden vs judge)</h3>"
     + variants_tbl
     + "<p>Neither check alone is enough. Golden checks miss every hallucinated reply because the tool calls are correct. The judge misses eligible refunds "
     "that skipped the policy check, because the reply still reads fine.</p>"
-    + "<h3>Judge calibration on 40 labeled replies</h3>"
+    + "<h3>Judge calibration (n=40 labeled replies)</h3>"
     + cal_tbl
     + "<p>The held-out kappa of 0.50 is the honest number for the offline keyword judge. "
     "Agreement with humans on held-out labels is how you decide whether the automatic grade is trustworthy enough to block a release.</p>"
@@ -249,7 +249,7 @@ body += section(
 )
 body += section(
     "run",
-    "Run it locally",
+    "CLI",
     code(
         "git clone https://github.com/cdtalley/agent-eval-harness.git\n"
         "cd agent-eval-harness\n"
@@ -295,13 +295,18 @@ demo_json = json.dumps(demo_data, separators=(",", ":"))
 
 html_text = page(
     repo="agent-eval-harness",
-    title="agent-eval-harness: regression gate for tool-using LLM agents",
-    tagline="Catch a bad agent release before customers do.",
-    lede="Watch v1 pass and v2 fail on a fixed test set. An LLM judge checked against human labels scores each answer. If quality drops, the CI gate blocks the merge.",
+    title="Release gate for LLM agents with a human-calibrated judge",
+    tagline="Release gate for LLM agents with a human-calibrated judge",
+    lede="Baseline vs candidate on a fixed suite: golden trajectories, Cohen’s κ on held-out labels, exit 1 on regression. Synthetic support tickets; mock planner and mock-heuristic judge in-browser.",
     sections=body,
-    desc="Watch v1 pass and v2 fail on a synthetic support suite. Side-by-side failing cases, a red release-blocked gate, and judge grades checked against human labels. Built by Drake Talley.",
-    kicker="agent-eval-harness / live demo",
+    desc="Regression gate for tool-using LLM agents: golden trajectories, calibrated LLM-as-judge (Cohen’s κ), baseline diff CI exit. Synthetic-suite demo by Drake Talley.",
+    kicker="agent-eval-harness",
     hero_extra=hero_extra,
+    hero_ctas=(
+        '<button type="button" class="btn p" id="run-demo-hero">Run evaluation</button>'
+        '<a class="btn" href="https://github.com/cdtalley/agent-eval-harness">GitHub</a>'
+        '<a class="btn" href="https://www.draketalley.ai">draketalley.ai</a>'
+    ),
     body_end=(
         f'<script type="application/json" id="demo-data">{demo_json}</script>\n'
         f"<script>\n{engine_js}\n</script>\n"

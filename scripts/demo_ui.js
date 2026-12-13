@@ -54,11 +54,11 @@
     });
     if (els.run) {
       els.run.disabled = state.running;
-      els.run.textContent = state.running ? "Running…" : state.played ? "Run again" : "Run the demo";
+      els.run.textContent = state.running ? "Running…" : state.played ? "Re-run evaluation" : "Run evaluation";
     }
     if (els.runHero) {
       els.runHero.disabled = state.running;
-      els.runHero.textContent = state.running ? "Running…" : state.played ? "Run again" : "Run the demo";
+      els.runHero.textContent = state.running ? "Running…" : state.played ? "Re-run evaluation" : "Run evaluation";
     }
   }
 
@@ -83,19 +83,19 @@
     var kappa = DATA.committed.kappa;
     if (!suiteResult) {
       els.metrics.innerHTML =
-        metric("—", "Cases passing", "How many of the 12 fixed test tickets this version handled correctly.") +
-        metric("—", "Newly failing", "Tickets that passed on v1 but fail on v2 — a regression.") +
-        metric("—", "Gate exit", "0 means CI would merge. 1 means the release is blocked.") +
-        metric(esc(String(kappa)), "Judge–human kappa", "How often the automatic grade agrees with human labels on held-out replies — so you can trust the grade.");
+        metric("—", "Pass rate", "Cases where golden checks and judge both pass (n=12).") +
+        metric("—", "Regressions", "Cases that passed on baseline but fail on the candidate.") +
+        metric("—", "Gate exit", "0 = no regression vs baseline. 1 = CI blocks merge.") +
+        metric(esc(String(kappa)), "Held-out Cohen’s κ", "Judge–human agreement on the held-out labeled split after threshold selection.");
       return;
     }
     var exit = suiteResult.gate_exit_code;
     var regs = suiteResult.regressions ? suiteResult.regressions.length : 0;
     els.metrics.innerHTML =
-      metric(suiteResult.passed + "/" + suiteResult.n_cases, "Cases passing", "How many of the 12 fixed test tickets this version handled correctly.") +
-      metric(String(mode === "v1" ? 0 : regs), "Newly failing", "Tickets that passed on v1 but fail on v2 — a regression.") +
-      metric(exit === 0 ? "exit 0" : "exit 1", "Gate exit", exit === 0 ? "0 means CI would merge this version." : "1 means the release is blocked.") +
-      metric(esc(String(kappa)), "Judge–human kappa", "How often the automatic grade agrees with human labels on held-out replies — so you can trust the grade.");
+      metric(suiteResult.passed + "/" + suiteResult.n_cases, "Pass rate", "Cases where golden checks and judge both pass (n=12).") +
+      metric(String(mode === "v1" ? 0 : regs), "Regressions", "Cases that passed on baseline but fail on the candidate.") +
+      metric(exit === 0 ? "exit 0" : "exit 1", "Gate exit", exit === 0 ? "0 = no regression vs baseline." : "1 = CI blocks merge.") +
+      metric(esc(String(kappa)), "Held-out Cohen’s κ", "Judge–human agreement on the held-out labeled split after threshold selection.");
   }
 
   function caseChip(c) {
@@ -125,12 +125,12 @@
       '<article class="fail-card">' +
       "<header><code>" + esc(f.id) + '</code> <span class="badge bad">FAIL</span> ' +
       '<span class="caught">caught by ' + esc(f.caught_by) + "</span></header>" +
-      '<div class="fail-q"><div class="lbl">Customer question</div><p>' + esc(f.question) + "</p></div>" +
+      '<div class="fail-q"><div class="lbl">Case input</div><p>' + esc(f.question) + "</p></div>" +
       '<div class="fail-grid">' +
-      '<div><div class="lbl">Expected (v1)</div><div class="tools mono">' + esc((f.v1_tools || []).join(" → ")) + '</div><pre class="reply">' + esc(f.expected) + "</pre></div>" +
-      '<div><div class="lbl">v2 wrong answer</div><div class="tools mono">' + esc((f.v2_tools || []).join(" → ")) + '</div><pre class="reply wrong">' + esc(f.v2) + "</pre></div>" +
+      '<div><div class="lbl">Baseline trajectory + reply</div><div class="tools mono">' + esc((f.v1_tools || []).join(" → ")) + '</div><pre class="reply">' + esc(f.expected) + "</pre></div>" +
+      '<div><div class="lbl">Candidate trajectory + reply</div><div class="tools mono">' + esc((f.v2_tools || []).join(" → ")) + '</div><pre class="reply wrong">' + esc(f.v2) + "</pre></div>" +
       "</div>" +
-      '<div class="fail-reason"><div class="lbl">Why it failed</div><p>' + esc(plainReason(f)) + "</p></div>" +
+      '<div class="fail-reason"><div class="lbl">Failed checks</div><p>' + esc(plainReason(f)) + "</p></div>" +
       "</article>"
     );
   }
@@ -146,11 +146,11 @@
     });
     els.fails.hidden = false;
     els.fails.innerHTML =
-      "<h3>Why these tickets failed</h3>" +
-      '<p class="sub">Same question. Expected is v1. Wrong answer is v2. On the first card the reply still looks fine — only the tool path proves the regression.</p>' +
+      "<h3>Failed cases (baseline vs candidate)</h3>" +
+      '<p class="sub">Same input. Left: baseline tools + reply. Right: candidate. First card is golden-only (judge still passes); second is caught by both layers.</p>' +
       '<div class="fail-list">' + featured.map(failCard).join("") + "</div>" +
       (rest.length
-        ? '<details class="more-fails"><summary>Show ' + rest.length + ' more failing tickets</summary><div class="fail-list">' +
+        ? '<details class="more-fails"><summary>Show ' + rest.length + ' more failed cases</summary><div class="fail-list">' +
           rest.map(failCard).join("") + "</div></details>"
         : "");
   }
@@ -199,7 +199,7 @@
     els.fails.innerHTML = "";
     setProgress(1);
     els.status.textContent = "Simulated · synthetic support suite · no API key";
-    renderGate("idle", "Scoring v1…", "Approved baseline agent on 12 fixed tickets.");
+    renderGate("idle", "Running baseline…", "support-agent:baseline on the synthetic suite (n=12).");
 
     runSuiteFast(
       V1,
@@ -210,20 +210,20 @@
           gate_exit_code: null,
           regressions: []
         }, "v1");
-        renderStage("v1 · " + i + "/" + n, "Scoring the approved agent…", results.concat(
+        renderStage("baseline · " + i + "/" + n, "Golden checks + mock-heuristic judge…", results.concat(
           DATA.cases.slice(i).map(function (c) { return { case_id: c.id, passed: null }; })
         ));
       },
       function (suite) {
         state.v1 = suite;
-        renderGate("ok", "Release allowed", "v1 passed all 12 tickets. Gate exit 0 — CI would merge.");
+        renderGate("ok", "exit 0 · no regression", "Baseline passed 12/12. CI would merge.");
         renderMetrics(suite, "v1");
-        renderStage("v1 results: 12/12 pass", "Approved baseline. Every synthetic ticket got the right tools and a grounded reply.", suite.cases);
-        els.status.textContent = "v1 passed. Shipping v2: prompt drops the refund-policy check…";
+        renderStage("baseline: 12/12 pass", "Tool trajectories match goldens; judge scores ≥ threshold on every case.", suite.cases);
+        els.status.textContent = "Baseline clean. Next: variant skip_policy_check…";
 
         wait(BEAT_MS).then(function () {
           setProgress(2);
-          renderGate("idle", "Scoring v2…", "Same 12 tickets. Prompt rewrite drops “always check the refund policy.”");
+          renderGate("idle", "Running skip_policy_check…", "Same suite. Variant omits check_refund_policy before issue_refund.");
           runSuiteFast(
             V2,
             function (results, i, n) {
@@ -234,21 +234,21 @@
                 regressions: []
               };
               renderMetrics(partial, "v2");
-              renderStage("v2 · " + i + "/" + n, "Same tickets. New prompt…", results.concat(
+              renderStage("skip_policy_check · " + i + "/" + n, "Comparing trajectories and judge scores to baseline…", results.concat(
                 DATA.cases.slice(i).map(function (c) { return { case_id: c.id, passed: null }; })
               ));
             },
             function (suite2) {
               state.v2 = suite2;
               var nFail = suite2.regressions.length;
-              renderGate("bad", "Release blocked", "v2 failed " + nFail + " tickets that v1 passed. Gate exit 1 — merge stopped.");
+              renderGate("bad", "exit 1 · regression", nFail + " newly failing vs baseline. CI would block merge.");
               renderMetrics(suite2, "v2");
               renderStage(
-                "v2: " + suite2.passed + "/" + suite2.n_cases + " pass · " + nFail + " regressions",
-                "Several replies still look helpful. The harness compared tool paths and the judge to v1 — and blocked the release.",
+                "skip_policy_check: " + suite2.passed + "/" + suite2.n_cases + " pass · " + nFail + " regressions",
+                "Golden sequence / forbidden-tool failures on skipped policy checks; judge fails where the reply invents refund outcomes.",
                 suite2.cases
               );
-              els.status.textContent = "Gate blocked the release. Opening the failing tickets…";
+              els.status.textContent = "Gate exit 1. Inspecting failed cases…";
 
               wait(BEAT_MS).then(function () {
                 setProgress(3);
@@ -256,7 +256,7 @@
                 state.running = false;
                 state.played = true;
                 setProgress(3);
-                els.status.textContent = "Done in under 20 seconds. This is the evidence CI would attach to a blocked release.";
+                els.status.textContent = "Evaluation complete. Failed-case diffs below match committed docs/results.json attribution.";
               });
             }
           );
@@ -272,14 +272,14 @@
     state.v1 = null;
     state.v2 = null;
     setProgress(0);
-    renderGate("idle", "Ready", "Press Run the demo. You will see v1 pass, v2 fail, and the gate turn red.");
+    renderGate("idle", "Idle", "Run evaluation: baseline (exit 0), then skip_policy_check (exit 1), then failed-case diffs.");
     renderMetrics(null);
     els.stage.innerHTML =
-      "<h3>What you will see</h3>" +
-      '<p class="sub">v1 passes all 12 tickets. v2 drops the refund-policy check — 6 tickets fail, including cases where the reply still looks fine. The gate blocks the release.</p>';
+      "<h3>Evaluation plan</h3>" +
+      '<p class="sub">baseline → 12/12. skip_policy_check → 6/12 with 6 regressions (golden and/or judge). Gate exit flips from 0 to 1.</p>';
     els.fails.hidden = true;
     els.fails.innerHTML = "";
-    els.status.textContent = "Simulated · synthetic data · no API key";
+    els.status.textContent = "Simulated · synthetic suite · mock planner + mock-heuristic judge";
   }
 
   if (els.run) els.run.addEventListener("click", runDemo);
