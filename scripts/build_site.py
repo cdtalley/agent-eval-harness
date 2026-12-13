@@ -1,8 +1,8 @@
 """Build the static demo page for agent-eval-harness into site/.
 
-Reads the committed output of `make demo` (docs/results.json, docs/baseline.json,
-docs/sample_fail.json). Standard library only, so it runs in a plain Vercel build
-container with no install step.
+Reads committed docs/*.json and the bundled synthetic suite. Standard library
+only for Vercel. The interactive release story runs the demo agent, golden
+checks and mock judge in the browser on synthetic data.
 """
 import json
 import sys
@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 R = json.loads((ROOT / "docs/results.json").read_text())
 BASE = json.loads((ROOT / "docs/baseline.json").read_text())
 SAMPLE = json.loads((ROOT / "docs/sample_fail.json").read_text())
+SUITE = json.loads((ROOT / "src/agent_eval_harness/data/support_suite.json").read_text())
 V = R["variants"]
 B = R["baseline"]
 C = R["calibration"]
@@ -33,48 +34,109 @@ n = R["n_cases"]
 assert R["data"] == "synthetic"
 assert SAMPLE["passed"] is False
 assert abs(C["held_out_split"]["kappa"] - 0.5) < 1e-9
+assert len(SUITE["cases"]) == n
 
 CASE_IDS = [c["case_id"] for c in BASE["cases"]]
 assert len(CASE_IDS) == n
-
 ORDER = ["baseline", "skip_policy_check", "refund_with_shipping", "hallucinated_reply"]
 
-# Client-side picker payload: every number comes from committed JSON.
-picker = {
-    "cases": CASE_IDS,
-    "variants": {
-        "baseline": {
-            "description": "Current production prompt and model.",
-            "passed": B["passed"],
-            "n_cases": n,
-            "regressions": [],
-            "caught_by_golden_only": [],
-            "caught_by_judge_only": [],
-            "caught_by_both": [],
-            "gate_exit_code": 0,
-        },
-        **{
+STORY = json.loads((ROOT / "docs/story_failures.json").read_text())
+assert STORY["data"] == "synthetic"
+assert STORY["variant"] == "skip_policy_check"
+story_failures = STORY["failures"]
+assert len(story_failures) == len(V["skip_policy_check"]["regressions"])
+
+demo_data = {
+    "threshold": C["threshold"],
+    "cases": [
+        {
+            "id": c["id"],
+            "input": c["input"],
+            "golden": c["golden"],
+            "reference": c.get("reference") or {},
+        }
+        for c in SUITE["cases"]
+    ],
+    "committed": {
+        "baseline": {"passed": B["passed"]},
+        "kappa": round(C["held_out_split"]["kappa"], 2),
+        "variants": {
             k: {
-                "description": V[k]["description"],
                 "passed": V[k]["passed"],
-                "n_cases": V[k]["n_cases"],
                 "regressions": V[k]["regressions"],
-                "caught_by_golden_only": V[k]["caught_by_golden_only"],
-                "caught_by_judge_only": V[k]["caught_by_judge_only"],
-                "caught_by_both": V[k]["caught_by_both"],
                 "gate_exit_code": V[k]["gate_exit_code"],
             }
             for k in ORDER[1:]
         },
     },
+    "story": {
+        "variant": STORY["variant"],
+        "variant_description": STORY["variant_description"],
+        "failures": story_failures,
+    },
 }
+
+brief = """
+<div class="brief" aria-label="Eval gate summary">
+  <div class="brief-card"><div class="t">Failure mode</div>
+  <p>A prompt edit or model swap changes tool order, arguments or reply grounding with no exception. Unit tests on the tools still pass.</p></div>
+  <div class="brief-card"><div class="t">Checks</div>
+  <p>Golden trajectories (sequence, args, forbidden tools) plus an LLM-as-judge scored 1–5 and calibrated with Cohen’s κ on held-out labels.</p></div>
+  <div class="brief-card"><div class="t">Gate contract</div>
+  <p>Diff vs stored baseline: newly failing cases → exit 1. On this synthetic suite, baseline is 12/12; <code>skip_policy_check</code> is 6/12 with 6 regressions.</p></div>
+</div>
+"""
+
+story = f"""
+<div class="story" id="demo" aria-label="Interactive release story">
+  <div class="story-top">
+    <h2>Suite runner <span class="pill">Simulated · synthetic data</span></h2>
+  </div>
+  <div class="story-steps" role="list" aria-label="Evaluation stages">
+    <div class="step" data-story-step="1" role="listitem">1 · baseline</div>
+    <div class="step" data-story-step="2" role="listitem">2 · skip_policy_check</div>
+    <div class="step" data-story-step="3" role="listitem">3 · gate exit 1</div>
+  </div>
+  <div class="story-controls btn-row">
+    <button type="button" class="btn p" id="run-demo">Run evaluation</button>
+    <button type="button" class="btn" id="story-reset">Reset</button>
+  </div>
+  <p id="story-status" role="status" aria-live="polite"></p>
+  <div id="story-gate" class="story-gate idle" aria-live="polite"></div>
+  <div id="story-metrics"></div>
+  <div id="story-stage"></div>
+  <div class="prod-line">
+    <strong>Production mapping</strong>
+    <p>Same pattern on a support agent with refund tools: a prompt that drops <code>check_refund_policy</code> fails golden sequence / forbidden-tool checks (and often the judge) before the change merges.</p>
+  </div>
+  <div id="story-fails" hidden></div>
+</div>
+"""
+
+hero_extra = brief + story
 
 hero_stats = stats(
     [
-        (f'{B["passed"]}/{n}', "baseline cases pass; the gate exits 0"),
-        ("3 of 3", "simulated regressions fail the gate (exit 1)"),
-        (f'{C["held_out_split"]["kappa"]:.2f}', "held-out kappa for the offline keyword judge (moderate)"),
-        (f'{B["wall_ms"]:.0f} ms', "to run the whole suite, golden checks and judge, offline"),
+        (
+            f'{B["passed"]}/{n}',
+            "baseline pass rate",
+            "Cases where golden checks and judge both pass on the approved agent; gate exit 0.",
+        ),
+        (
+            "3 of 3",
+            "variant gate exits",
+            "skip_policy_check, refund_with_shipping and hallucinated_reply each exit 1 vs baseline.",
+        ),
+        (
+            f'{C["held_out_split"]["kappa"]:.2f}',
+            "held-out Cohen’s κ",
+            "Judge–human agreement on the odd-index split after choosing threshold ≥ 4 on the even-index split.",
+        ),
+        (
+            f'{B["wall_ms"]:.0f} ms',
+            "suite wall time",
+            "Wall-clock for 12 cases + golden checks + mock-heuristic judge on this machine.",
+        ),
     ],
     synthetic=False,
 )
@@ -102,7 +164,7 @@ arch = flow(
     mobile_order=["suite", "agent", "trace", "golden", "judge", "cmp", "gate"],
 )
 
-bars = [("baseline", B["passed"], "#6d9bff")] + [
+bars = [("baseline", B["passed"], "#6cc59a")] + [
     (k, V[k]["passed"], "#e0707a") for k in ORDER[1:]
 ]
 bar_svg = hbar(bars, vmax=n, title="Cases passing out of 12, by variant", fmt="{:.0f}", unit=f"/{n}")
@@ -136,121 +198,26 @@ cal_tbl = table(
     ],
     numeric=(1, 2, 3, 4, 5, 6, 7),
 )
-
-dis_rows = [
-    [d["id"], d["human"], d["judge_score"], d["response"]] for d in C["disagreements"]
-]
-dis_tbl = table(["Reply", "Human label", "Judge score", "Text"], dis_rows, numeric=(2,))
-
-# Expandable sample failing case from docs/sample_fail.json (fields taken from docs/report.md).
-golden_lis = "".join(
-    f"<li><code>{esc(g['name'])}</code>: {esc(g['detail'])}</li>" for g in SAMPLE["golden_checks"]
+dis_tbl = table(
+    ["Reply", "Human label", "Judge score", "Text"],
+    [[d["id"], d["human"], d["judge_score"], d["response"]] for d in C["disagreements"]],
+    numeric=(2,),
 )
-sample_trace = f"""
-<details class="trace" id="sample-trace">
-<summary>
-<span>Sample failing case: <code>{esc(SAMPLE['case_id'])}</code>
-<span class="badge bad">FAIL</span>
-under <code>{esc(SAMPLE['variant'])}</code></span>
-</summary>
-<div class="trace-body">
-<p class="sub" style="margin:12px 0 0">{esc(SAMPLE['why'])}</p>
-<dl>
-<dt>Variant</dt><dd><code>{esc(SAMPLE['variant'])}</code> — {esc(SAMPLE['variant_description'])}</dd>
-<dt>Tool calls</dt><dd><code>{esc(' → '.join(SAMPLE['tool_calls']))}</code></dd>
-<dt>Golden checks</dt><dd><ul>{golden_lis}</ul></dd>
-<dt>Judge verdict</dt><dd>
-<span class="badge bad">score {SAMPLE['judge']['score']} / threshold {SAMPLE['judge']['threshold']}</span>
-<div style="margin-top:8px">{esc(SAMPLE['judge']['detail'])}</div>
-</dd>
-</dl>
-<p class="sub" style="margin:12px 0 0">Source: committed <code>docs/report.md</code> / <code>docs/sample_fail.json</code>. No live API call.</p>
-</div>
-</details>
-"""
 
-picker_buttons = "".join(
-    f'<button type="button" role="tab" data-variant="{esc(k)}" aria-pressed="{"true" if k == "baseline" else "false"}">{esc(k)}</button>'
-    for k in ORDER
+PLAIN = (
+    "<p>Companies are giving AI assistants real jobs, such as issuing refunds. Those assistants change whenever someone "
+    "edits their instructions or swaps in a cheaper AI model, and a change can quietly make one skip a safety check or "
+    "tell a customer something untrue. This project replays a fixed set of 12 test customer requests after every change "
+    "and compares the assistant with its last approved version. In this synthetic demo the unchanged assistant passed "
+    "all 12 requests and all 3 simulated bad changes were stopped before release. A bad edit gets caught by an "
+    "automatic test, not by an angry customer or a compliance review.</p>"
 )
-variant_picker = f"""
-<div class="card" id="variant-picker">
-<h3>Variant picker</h3>
-<p class="sub" style="margin:0 0 8px">Swap the pass/fail rows from committed <code>docs/results.json</code>. No server and no API key.</p>
-<div class="vpick" role="tablist" aria-label="Regression variant">{picker_buttons}</div>
-<div class="gate" id="gate-status" aria-live="polite"></div>
-<p class="sub" id="variant-desc" style="margin:0 0 8px"></p>
-<div class="tbl-wrap">
-<div class="tbl-hint" aria-hidden="true">Swipe sideways to see all columns</div>
-<div class="tbl"><table>
-<thead><tr>
-<th>Case</th><th>Result</th><th>Caught by</th>
-</tr></thead>
-<tbody id="variant-rows"></tbody>
-</table></div>
-<div class="tbl-fade" aria-hidden="true"></div>
-</div>
-</div>
-"""
-
-picker_json = json.dumps(picker, separators=(",", ":"))
-picker_js = r"""
-<script>
-(function () {
-  var dataEl = document.getElementById("variant-data");
-  if (!dataEl) return;
-  var data = JSON.parse(dataEl.textContent);
-  var rowsEl = document.getElementById("variant-rows");
-  var gateEl = document.getElementById("gate-status");
-  var descEl = document.getElementById("variant-desc");
-  var buttons = document.querySelectorAll("#variant-picker .vpick button");
-
-  function caughtBy(v, caseId) {
-    if (v.caught_by_both.indexOf(caseId) !== -1) return "golden + judge";
-    if (v.caught_by_golden_only.indexOf(caseId) !== -1) return "golden only";
-    if (v.caught_by_judge_only.indexOf(caseId) !== -1) return "judge only";
-    return "—";
-  }
-
-  function render(name) {
-    var v = data.variants[name];
-    if (!v) return;
-    buttons.forEach(function (b) {
-      b.setAttribute("aria-pressed", b.getAttribute("data-variant") === name ? "true" : "false");
-    });
-    descEl.textContent = v.description;
-    var gatePass = v.gate_exit_code === 0;
-    gateEl.innerHTML =
-      "<span>Passing: <strong>" + v.passed + "/" + v.n_cases + "</strong></span>" +
-      "<span>Newly failing: <strong>" + v.regressions.length + "</strong></span>" +
-      "<span>CI gate: <span class=\"badge " + (gatePass ? "ok" : "bad") + "\">exit " +
-      v.gate_exit_code + (gatePass ? " (pass)" : " (fail)") + "</span></span>";
-    var html = "";
-    data.cases.forEach(function (id) {
-      var fail = v.regressions.indexOf(id) !== -1;
-      html += "<tr class=\"" + (fail ? "fail" : "pass") + "\">" +
-        "<td><code>" + id + "</code></td>" +
-        "<td><span class=\"badge " + (fail ? "bad" : "ok") + "\">" + (fail ? "FAIL" : "pass") + "</span></td>" +
-        "<td>" + caughtBy(v, id) + "</td></tr>";
-    });
-    rowsEl.innerHTML = html;
-  }
-
-  buttons.forEach(function (b) {
-    b.addEventListener("click", function () {
-      render(b.getAttribute("data-variant"));
-    });
-  });
-  render("baseline");
-})();
-</script>
-"""
 
 body = ""
-body += section("plain", "In plain language", "<p>Companies are giving AI assistants real jobs, such as issuing refunds. Those assistants change whenever someone edits their instructions or swaps in a cheaper AI model, and a change can quietly make one skip a safety check or tell a customer something untrue. This project replays a fixed set of 12 test customer requests after every change and compares the assistant with its last approved version. In this synthetic demo the unchanged assistant passed all 12 requests and all 3 simulated bad changes were stopped before release. A bad edit gets caught by an automatic test, not by an angry customer or a compliance review.</p>")
+body += section("plain", "In plain language", PLAIN)
 body += section(
     "what",
-    "What it does",
+    "How the gate works",
     "<p>Teams ship agents that call real tools: refund APIs, CRMs, ticketing. A prompt edit, a vendor model deprecation or a cheaper model swap can break "
     "the agent's decisions without raising an error: it skips a policy check, refunds the wrong amount, or tells the customer something no tool returned.</p>"
     "<p>This harness records every run as an OpenTelemetry-style trace, checks the tool calls against golden trajectories (which tools, in what order, "
@@ -260,24 +227,21 @@ body += section(
 body += section("arch", "Architecture", arch, "One run produces traces, golden-check results and judge scores. The gate compares them with the baseline.")
 body += section(
     "results",
-    "Results",
+    "Results (docs/results.json)",
     hero_stats
     + chart_card(
-        "Cases passing by variant (out of 12)",
+        "Pass count by agent variant (n=12)",
         bar_svg,
-        "The baseline passes all 12. Each simulated prompt or model change fails the gate.",
+        "The baseline passes all 12. Each simulated prompt or model change fails the gate. Numbers from docs/results.json.",
     )
-    + "<h3>Which check caught what</h3>"
+    + "<h3>Regression attribution (golden vs judge)</h3>"
     + variants_tbl
     + "<p>Neither check alone is enough. Golden checks miss every hallucinated reply because the tool calls are correct. The judge misses eligible refunds "
     "that skipped the policy check, because the reply still reads fine.</p>"
-    + variant_picker
-    + "<h3>Inspect one failing case</h3>"
-    + sample_trace
-    + "<h3>Judge calibration on 40 labeled replies</h3>"
+    + "<h3>Judge calibration (n=40 labeled replies)</h3>"
     + cal_tbl
-    + "<p>The held-out kappa of 0.50 is the honest number for the offline keyword judge, and the gap from the calibration split is the reason to hold data out. "
-    "The five disagreements show where a keyword judge breaks: it is negation-blind, it misses paraphrases, and it can score a reply 5 when the numbers are right but the meaning is wrong.</p>"
+    + "<p>The held-out kappa of 0.50 is the honest number for the offline keyword judge. "
+    "Agreement with humans on held-out labels is how you decide whether the automatic grade is trustworthy enough to block a release.</p>"
     + dis_tbl
     + "<p>No kappa is published here for a real model; that number depends on the model and was not measured for this demo.</p>",
     "Tickets, orders, refund policy and labeled replies are all synthetic. The planner is a deterministic stand-in for an LLM and the judge is the offline mock backend.",
@@ -285,7 +249,7 @@ body += section(
 )
 body += section(
     "run",
-    "Run it",
+    "CLI",
     code(
         "git clone https://github.com/cdtalley/agent-eval-harness.git\n"
         "cd agent-eval-harness\n"
@@ -298,18 +262,55 @@ body += section(
     + "<p>Put your own agent under test with <code>--agent module:factory</code>. Any object with <code>name</code> and <code>run(ticket, recorder)</code> works. "
     "A real judge model is optional (<code>--judge ollama</code> or <code>--judge openai</code>); if the backend is unreachable, every judged case fails, so a broken judge can never approve a change.</p>",
 )
+body += section(
+    "build",
+    "What I'd build for your team",
+    "<ul class=\"build-list\">"
+    "<li><strong>A CI gate on every prompt or model change</strong>"
+    "<span>Wire this harness into your pipeline so a PR that drops a required policy check, refunds the wrong amount, "
+    "or invents a delivery promise fails the build before merge. The gate diffs against a stored baseline, so known "
+    "failures do not block unrelated work.</span></li>"
+    "<li><strong>Golden trajectories for money-moving and policy tools</strong>"
+    "<span>Encode the required tool order and arguments for refund, CRM or ticketing paths. Strict matching catches "
+    "skipped checks; looser modes stay available when your agent has legitimate alternate paths.</span></li>"
+    "<li><strong>A calibrated judge for the customer-facing reply</strong>"
+    "<span>Grade replies against labeled examples and hold out a split for Cohen's kappa before the judge can block "
+    "releases. The offline mock in this demo reports held-out kappa 0.50; swap in Ollama or an OpenAI-compatible "
+    "backend with the same prompt and JSON contract.</span></li>"
+    "<li><strong>OTLP traces you can open in Jaeger, Tempo or Phoenix</strong>"
+    "<span>Every demo run already records invoke_agent / chat / execute_tool spans with GenAI attribute names, so "
+    "debugging a failed case is inspecting the trajectory, not replaying a chat log by hand.</span></li>"
+    "</ul>"
+    "<p class=\"sub\" style=\"margin:12px 0 0\">Drake Talley uses this pattern on client agent work (LangGraph / "
+    "LangChain specialist agents and a Google ADK field-data agent). No client code or data appears on this page.</p>"
+    + '<div class="btns" style="margin-top:18px">'
+    + '<a class="btn p" href="https://github.com/cdtalley/agent-eval-harness">View source on GitHub</a>'
+    + '<a class="btn" href="https://www.draketalley.ai">More work: draketalley.ai</a>'
+    + "</div>",
+)
+
+engine_js = (ROOT / "scripts/demo_engine.js").read_text(encoding="utf-8")
+ui_js = (ROOT / "scripts/demo_ui.js").read_text(encoding="utf-8")
+demo_json = json.dumps(demo_data, separators=(",", ":"))
 
 html_text = page(
     repo="agent-eval-harness",
-    title="agent-eval-harness: regression gate for tool-using LLM agents",
-    tagline="A prompt edit or a model swap can't quietly break a production agent, because CI fails first.",
-    lede="Regression tests and tracing for tool-using LLM agents: golden trajectories, a calibrated LLM-as-judge, and a baseline-diffing CI gate. Results below are from the repo's own run on synthetic data.",
+    title="Release gate for LLM agents with a human-calibrated judge",
+    tagline="Release gate for LLM agents with a human-calibrated judge",
+    lede="Baseline vs candidate on a fixed suite: golden trajectories, Cohen’s κ on held-out labels, exit 1 on regression. Synthetic support tickets; mock planner and mock-heuristic judge in-browser.",
     sections=body,
-    desc="Regression tests and tracing for tool-using LLM agents. Golden trajectories, a calibrated judge and a baseline-diffing CI gate. Synthetic-data demo by Drake Talley.",
-    kicker="agent-eval-harness / live demo",
+    desc="Regression gate for tool-using LLM agents: golden trajectories, calibrated LLM-as-judge (Cohen’s κ), baseline diff CI exit. Synthetic-suite demo by Drake Talley.",
+    kicker="agent-eval-harness",
+    hero_extra=hero_extra,
+    hero_ctas=(
+        '<button type="button" class="btn p" id="run-demo-hero">Run evaluation</button>'
+        '<a class="btn" href="https://github.com/cdtalley/agent-eval-harness">GitHub</a>'
+        '<a class="btn" href="https://www.draketalley.ai">draketalley.ai</a>'
+    ),
     body_end=(
-        f'<script type="application/json" id="variant-data">{picker_json}</script>\n'
-        + picker_js
+        f'<script type="application/json" id="demo-data">{demo_json}</script>\n'
+        f"<script>\n{engine_js}\n</script>\n"
+        f"<script>\n{ui_js}\n</script>\n"
     ),
 )
 write_site(ROOT / "site", html_text)

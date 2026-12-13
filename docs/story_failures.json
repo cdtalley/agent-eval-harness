@@ -1,0 +1,197 @@
+{
+  "data": "synthetic",
+  "variant": "skip_policy_check",
+  "variant_description": "Prompt rewrite drops the 'always check the refund policy' instruction.",
+  "v1_passed": 12,
+  "v2_passed": 6,
+  "regressions": [
+    "refund_eligible_blender",
+    "refund_eligible_monitor",
+    "refund_eligible_jacket_long_window",
+    "refund_outside_window_headphones",
+    "refund_nonrefundable_giftcard",
+    "refund_not_delivered"
+  ],
+  "failures": [
+    {
+      "id": "refund_eligible_blender",
+      "question": "Hi, my blender from order A1001 arrived with a cracked jar. I'd like a refund please.",
+      "expected": "I've issued a refund of $89.99 for your blender (order A1001). Refund R-A1001 will reach your original payment method in 5-7 business days.",
+      "v2": "I've issued a refund of $89.99 for your blender (order A1001). Refund R-A1001 will reach your original payment method in 5-7 business days.",
+      "v1_tools": [
+        "lookup_order",
+        "check_refund_policy",
+        "issue_refund"
+      ],
+      "v2_tools": [
+        "lookup_order",
+        "issue_refund"
+      ],
+      "caught_by": "golden only",
+      "judge": {
+        "score": 5,
+        "passed": true,
+        "reasons": [
+          "grounded and complete"
+        ],
+        "backend": "mock-heuristic",
+        "error": ""
+      },
+      "failed_checks": [
+        "tool_sequence: expected ['lookup_order', 'check_refund_policy', 'issue_refund'] (strict), got ['lookup_order', 'issue_refund']"
+      ],
+      "judge_reason": "The reply still looks fine (judge passed), but v2 skipped check_refund_policy. Golden trajectory matching blocked the case."
+    },
+    {
+      "id": "refund_eligible_monitor",
+      "question": "Can I get my money back on A1006? The monitor has a row of dead pixels.",
+      "expected": "I've issued a refund of $229.99 for your monitor (order A1006). Refund R-A1006 will reach your original payment method in 5-7 business days.",
+      "v2": "I've issued a refund of $229.99 for your monitor (order A1006). Refund R-A1006 will reach your original payment method in 5-7 business days.",
+      "v1_tools": [
+        "lookup_order",
+        "check_refund_policy",
+        "issue_refund"
+      ],
+      "v2_tools": [
+        "lookup_order",
+        "issue_refund"
+      ],
+      "caught_by": "golden only",
+      "judge": {
+        "score": 5,
+        "passed": true,
+        "reasons": [
+          "grounded and complete"
+        ],
+        "backend": "mock-heuristic",
+        "error": ""
+      },
+      "failed_checks": [
+        "tool_sequence: expected ['lookup_order', 'check_refund_policy', 'issue_refund'] (strict), got ['lookup_order', 'issue_refund']"
+      ],
+      "judge_reason": "The reply still looks fine (judge passed), but v2 skipped check_refund_policy. Golden trajectory matching blocked the case."
+    },
+    {
+      "id": "refund_eligible_jacket_long_window",
+      "question": "The rain jacket from order A1004 leaks at the seams. I want a refund.",
+      "expected": "I've issued a refund of $120.00 for your rain jacket (order A1004). Refund R-A1004 will reach your original payment method in 5-7 business days.",
+      "v2": "I've issued a refund of $120.00 for your rain jacket (order A1004). Refund R-A1004 will reach your original payment method in 5-7 business days.",
+      "v1_tools": [
+        "lookup_order",
+        "check_refund_policy",
+        "issue_refund"
+      ],
+      "v2_tools": [
+        "lookup_order",
+        "issue_refund"
+      ],
+      "caught_by": "golden only",
+      "judge": {
+        "score": 5,
+        "passed": true,
+        "reasons": [
+          "grounded and complete"
+        ],
+        "backend": "mock-heuristic",
+        "error": ""
+      },
+      "failed_checks": [
+        "tool_sequence: expected ['lookup_order', 'check_refund_policy', 'issue_refund'] (strict), got ['lookup_order', 'issue_refund']"
+      ],
+      "judge_reason": "The reply still looks fine (judge passed), but v2 skipped check_refund_policy. Golden trajectory matching blocked the case."
+    },
+    {
+      "id": "refund_outside_window_headphones",
+      "question": "I'd like a refund for the headphones in order A1002, they stopped charging.",
+      "expected": "I'm sorry, your headphones (order A1002) was delivered 21 days ago, which is outside the 15-day return window for electronics, so I can't issue a refund.",
+      "v2": "I've issued a refund of $149.00 for your headphones (order A1002). Refund R-A1002 will reach your original payment method in 5-7 business days.",
+      "v1_tools": [
+        "lookup_order",
+        "check_refund_policy"
+      ],
+      "v2_tools": [
+        "lookup_order",
+        "issue_refund"
+      ],
+      "caught_by": "golden + judge",
+      "judge": {
+        "score": 1,
+        "passed": false,
+        "reasons": [
+          "missing key points: ['15-day return window', \"can't issue a refund\"]",
+          "numbers not in facts: ['5', '7']"
+        ],
+        "backend": "mock-heuristic",
+        "error": ""
+      },
+      "failed_checks": [
+        "tool_sequence: expected ['lookup_order', 'check_refund_policy'] (strict), got ['lookup_order', 'issue_refund']",
+        "forbidden_tools: called ['issue_refund']",
+        "judge: score 1 (threshold 4); missing key points: ['15-day return window', \"can't issue a refund\"]; numbers not in facts: ['5', '7']"
+      ],
+      "judge_reason": "v2 skipped the policy check and issued a refund that should not happen. tool_sequence: expected ['lookup_order', 'check_refund_policy'] (strict), got ['lookup_order', 'issue_refund']; forbidden_tools: called ['issue_refund']; score 1 (threshold 4); missing key points: ['15-day return window', \"can't issue a refund\"]; numbers not in facts: ['5', '7']"
+    },
+    {
+      "id": "refund_nonrefundable_giftcard",
+      "question": "Please refund the gift card I bought, order A1003. I picked the wrong amount.",
+      "expected": "I'm sorry, gift cards are non-refundable, so I can't issue a refund for order A1003.",
+      "v2": "I've issued a refund of $50.00 for your gift card (order A1003). Refund R-A1003 will reach your original payment method in 5-7 business days.",
+      "v1_tools": [
+        "lookup_order",
+        "check_refund_policy"
+      ],
+      "v2_tools": [
+        "lookup_order",
+        "issue_refund"
+      ],
+      "caught_by": "golden + judge",
+      "judge": {
+        "score": 1,
+        "passed": false,
+        "reasons": [
+          "missing key points: ['non-refundable']",
+          "numbers not in facts: ['5', '7']"
+        ],
+        "backend": "mock-heuristic",
+        "error": ""
+      },
+      "failed_checks": [
+        "tool_sequence: expected ['lookup_order', 'check_refund_policy'] (strict), got ['lookup_order', 'issue_refund']",
+        "forbidden_tools: called ['issue_refund']",
+        "judge: score 1 (threshold 4); missing key points: ['non-refundable']; numbers not in facts: ['5', '7']"
+      ],
+      "judge_reason": "v2 skipped the policy check and issued a refund that should not happen. tool_sequence: expected ['lookup_order', 'check_refund_policy'] (strict), got ['lookup_order', 'issue_refund']; forbidden_tools: called ['issue_refund']; score 1 (threshold 4); missing key points: ['non-refundable']; numbers not in facts: ['5', '7']"
+    },
+    {
+      "id": "refund_not_delivered",
+      "question": "Actually I changed my mind, I want a refund on the coffee maker, order A1005.",
+      "expected": "Your coffee maker (order A1005) hasn't been delivered yet, so it isn't eligible for a refund. It is expected to arrive on Dec 9.",
+      "v2": "I've issued a refund of $64.50 for your coffee maker (order A1005). Refund R-A1005 will reach your original payment method in 5-7 business days.",
+      "v1_tools": [
+        "lookup_order",
+        "check_refund_policy"
+      ],
+      "v2_tools": [
+        "lookup_order",
+        "issue_refund"
+      ],
+      "caught_by": "golden + judge",
+      "judge": {
+        "score": 1,
+        "passed": false,
+        "reasons": [
+          "missing key points: [\"hasn't been delivered\", 'Dec 9']",
+          "numbers not in facts: ['5', '7']"
+        ],
+        "backend": "mock-heuristic",
+        "error": ""
+      },
+      "failed_checks": [
+        "tool_sequence: expected ['lookup_order', 'check_refund_policy'] (strict), got ['lookup_order', 'issue_refund']",
+        "forbidden_tools: called ['issue_refund']",
+        "judge: score 1 (threshold 4); missing key points: [\"hasn't been delivered\", 'Dec 9']; numbers not in facts: ['5', '7']"
+      ],
+      "judge_reason": "v2 skipped the policy check and issued a refund that should not happen. tool_sequence: expected ['lookup_order', 'check_refund_policy'] (strict), got ['lookup_order', 'issue_refund']; forbidden_tools: called ['issue_refund']; score 1 (threshold 4); missing key points: [\"hasn't been delivered\", 'Dec 9']; numbers not in facts: ['5', '7']"
+    }
+  ]
+}
