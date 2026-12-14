@@ -54,11 +54,11 @@
     });
     if (els.run) {
       els.run.disabled = state.running;
-      els.run.textContent = state.running ? "Running…" : state.played ? "Re-run evaluation" : "Run evaluation";
+      els.run.textContent = state.running ? "Running…" : state.played ? "Run again" : "Run the demo";
     }
     if (els.runHero) {
       els.runHero.disabled = state.running;
-      els.runHero.textContent = state.running ? "Running…" : state.played ? "Re-run evaluation" : "Run evaluation";
+      els.runHero.textContent = state.running ? "Running…" : state.played ? "Run again" : "Run the demo";
     }
   }
 
@@ -199,7 +199,7 @@
     els.fails.innerHTML = "";
     setProgress(1);
     els.status.textContent = "Simulated · synthetic support suite · no API key";
-    renderGate("idle", "Running baseline…", "support-agent:baseline on the synthetic suite (n=12).");
+    renderGate("idle", "Problem → measuring baseline…", "If this agent is the approved release, the suite must pass clean.");
 
     runSuiteFast(
       V1,
@@ -216,14 +216,14 @@
       },
       function (suite) {
         state.v1 = suite;
-        renderGate("ok", "exit 0 · no regression", "Baseline passed 12/12. CI would merge.");
+        renderGate("ok", "exit 0 · no regression", "Baseline passed 12/12. That is the last known-good release.");
         renderMetrics(suite, "v1");
         renderStage("baseline: 12/12 pass", "Tool trajectories match goldens; judge scores ≥ threshold on every case.", suite.cases);
-        els.status.textContent = "Baseline clean. Next: variant skip_policy_check…";
+        els.status.textContent = "Problem framed. Next: run the gate on skip_policy_check…";
 
         wait(BEAT_MS).then(function () {
           setProgress(2);
-          renderGate("idle", "Running skip_policy_check…", "Same suite. Variant omits check_refund_policy before issue_refund.");
+          renderGate("idle", "System → scoring candidate…", "Same suite. Variant omits check_refund_policy before issue_refund.");
           runSuiteFast(
             V2,
             function (results, i, n) {
@@ -241,14 +241,14 @@
             function (suite2) {
               state.v2 = suite2;
               var nFail = suite2.regressions.length;
-              renderGate("bad", "exit 1 · regression", nFail + " newly failing vs baseline. CI would block merge.");
+              renderGate("bad", "Result · exit 1", nFail + " newly failing vs baseline. CI would block merge.");
               renderMetrics(suite2, "v2");
               renderStage(
                 "skip_policy_check: " + suite2.passed + "/" + suite2.n_cases + " pass · " + nFail + " regressions",
                 "Golden sequence / forbidden-tool failures on skipped policy checks; judge fails where the reply invents refund outcomes.",
                 suite2.cases
               );
-              els.status.textContent = "Gate exit 1. Inspecting failed cases…";
+              els.status.textContent = "Result: gate blocked the change. Failed-case diffs next…";
 
               wait(BEAT_MS).then(function () {
                 setProgress(3);
@@ -272,11 +272,11 @@
     state.v1 = null;
     state.v2 = null;
     setProgress(0);
-    renderGate("idle", "Idle", "Run evaluation: baseline (exit 0), then skip_policy_check (exit 1), then failed-case diffs.");
+    renderGate("idle", "Idle", "Run the demo: problem (untested change) → system (golden + judge) → result (exit 1).");
     renderMetrics(null);
     els.stage.innerHTML =
-      "<h3>Evaluation plan</h3>" +
-      '<p class="sub">baseline → 12/12. skip_policy_check → 6/12 with 6 regressions (golden and/or judge). Gate exit flips from 0 to 1.</p>';
+      "<h3>Plot</h3>" +
+      '<p class="sub">Problem: a prompt change can skip policy checks. System: score baseline, then skip_policy_check, against goldens + judge. Result: 6 regressions, gate exit 1.</p>';
     els.fails.hidden = true;
     els.fails.innerHTML = "";
     els.status.textContent = "Simulated · synthetic suite · mock planner + mock-heuristic judge";

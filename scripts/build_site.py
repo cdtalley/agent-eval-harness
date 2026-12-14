@@ -76,14 +76,23 @@ demo_data = {
     },
 }
 
-brief = """
-<div class="brief" aria-label="Eval gate summary">
-  <div class="brief-card"><div class="t">Failure mode</div>
-  <p>A prompt edit or model swap changes tool order, arguments or reply grounding with no exception. Unit tests on the tools still pass.</p></div>
-  <div class="brief-card"><div class="t">Checks</div>
-  <p>Golden trajectories (sequence, args, forbidden tools) plus an LLM-as-judge scored 1–5 and calibrated with Cohen’s κ on held-out labels.</p></div>
-  <div class="brief-card"><div class="t">Gate contract</div>
-  <p>Diff vs stored baseline: newly failing cases → exit 1. On this synthetic suite, baseline is 12/12; <code>skip_policy_check</code> is 6/12 with 6 regressions.</p></div>
+client_story = f"""
+<div class="client-story" aria-label="Illustrative client story">
+  <div class="cs-head">
+    <h2>Client story</h2>
+    <span class="pill">Illustrative scenario · not a named client</span>
+  </div>
+  <div class="cs-grid">
+    <div class="cs-cell"><div class="t">1 · The situation</div>
+    <p>A company with a customer-support agent that calls refund and order-status APIs wants every prompt or model change checked before it merges.</p></div>
+    <div class="cs-cell"><div class="t">2 · What breaks</div>
+    <p>A rewrite can skip the refund-policy lookup or invent a delivery promise. The tools still return 200s; customers and compliance see the damage first.</p></div>
+    <div class="cs-cell"><div class="t">3 · What I built</div>
+    <p>Drake Talley built a CI release gate: OTel-style trajectories, golden tool checks, an LLM-as-judge calibrated with Cohen’s κ, and a baseline diff that exits non-zero on regression.</p></div>
+    <div class="cs-cell"><div class="t">4 · How you know it works</div>
+    <p>Synthetic suite in this repo: baseline <strong>{B["passed"]}/{n}</strong> (exit 0); three simulated variants each exit 1; held-out judge–human Cohen’s κ <strong>{C["held_out_split"]["kappa"]:.2f}</strong> (mock-heuristic judge).</p></div>
+  </div>
+  <p class="roles"><strong>Roles this maps to:</strong> Forward Deployed Engineer, AI Engineer, ML Engineer, Data Scientist.</p>
 </div>
 """
 
@@ -93,12 +102,12 @@ story = f"""
     <h2>Suite runner <span class="pill">Simulated · synthetic data</span></h2>
   </div>
   <div class="story-steps" role="list" aria-label="Evaluation stages">
-    <div class="step" data-story-step="1" role="listitem">1 · baseline</div>
-    <div class="step" data-story-step="2" role="listitem">2 · skip_policy_check</div>
-    <div class="step" data-story-step="3" role="listitem">3 · gate exit 1</div>
+    <div class="step" data-story-step="1" role="listitem">1 · Problem: untested change</div>
+    <div class="step" data-story-step="2" role="listitem">2 · System: golden + judge gate</div>
+    <div class="step" data-story-step="3" role="listitem">3 · Result: exit 1 blocks merge</div>
   </div>
   <div class="story-controls btn-row">
-    <button type="button" class="btn p" id="run-demo">Run evaluation</button>
+    <button type="button" class="btn p" id="run-demo">Run the demo</button>
     <button type="button" class="btn" id="story-reset">Reset</button>
   </div>
   <p id="story-status" role="status" aria-live="polite"></p>
@@ -113,7 +122,7 @@ story = f"""
 </div>
 """
 
-hero_extra = brief + story
+hero_extra = client_story + story
 
 hero_stats = stats(
     [
@@ -303,7 +312,7 @@ html_text = page(
     kicker="agent-eval-harness",
     hero_extra=hero_extra,
     hero_ctas=(
-        '<button type="button" class="btn p" id="run-demo-hero">Run evaluation</button>'
+        '<button type="button" class="btn p" id="run-demo-hero">Run the demo</button>'
         '<a class="btn" href="https://github.com/cdtalley/agent-eval-harness">GitHub</a>'
         '<a class="btn" href="https://www.draketalley.ai">draketalley.ai</a>'
     ),
